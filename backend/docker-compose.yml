@@ -17,11 +17,10 @@ services:
     networks:
       - gamehub-network
     logging:
-      driver: "awslogs"
+      driver: "json-file"
       options:
-        awslogs-region: "eu-north-1"
-        awslogs-group: "My-GameHub-Log-Group"
-        awslogs-stream: "backend"
+        max-size: "10m"
+        max-file: "10"
 
   redis:
     image: redis:7-alpine

@@ -98,38 +98,20 @@ jobs:
           push: true
           tags: ahmedadelabouhussein/gamehub-backend:latest
 
-  # ── Step 3: Deploy to EC2 (Only if Backend changed) ──────────────────────────
+  # ── Step 3: Deploy to Contabo (Only if Backend changed) ─────────────────────
   deploy_backend:
-    name: Deploy to EC2
+    name: Deploy to Contabo
     needs: [changes, publish_backend]
     if: needs.changes.outputs.backend == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
-      - name: Get Runner IP
-        id: ip
-        run: echo "ipv4=$(curl -s https://api.ipify.org)" >> $GITHUB_OUTPUT
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION }}
-
-      - name: Open Port 22 in Security Group
-        run: |
-          aws ec2 authorize-security-group-ingress \
-            --group-name "${{ secrets.AWS_SG_NAME }}" \
-            --protocol tcp \
-            --port 22 \
-            --cidr ${{ steps.ip.outputs.ipv4 }}/32
-
-      - name: Deploy to EC2 via SSH
+      - name: Deploy via SSH
         uses: appleboy/ssh-action@master
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.CONTABO_HOST }}
+          username: ${{ secrets.CONTABO_USERNAME }}
+          key: ${{ secrets.CONTABO_SSH_KEY }}
+          passphrase: ${{ secrets.CONTABO_SSH_PASSPHRASE }}
           script: |
             cd MyGameHub/backend
             git pull
@@ -137,12 +119,3 @@ jobs:
             docker compose pull
             docker compose up -d
             docker image prune -a -f
-
-      - name: Close Port 22 in Security Group
-        if: always()
-        run: |
-          aws ec2 revoke-security-group-ingress \
-            --group-name "${{ secrets.AWS_SG_NAME }}" \
-            --protocol tcp \
-            --port 22 \
-            --cidr ${{ steps.ip.outputs.ipv4 }}/32
