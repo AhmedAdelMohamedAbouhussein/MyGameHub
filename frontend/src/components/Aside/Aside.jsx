@@ -2,7 +2,7 @@ import { useContext, useState } from 'react';
 import { Link, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import AuthContext from "../../contexts/AuthContext";
-import apiClient from "../../utils/apiClient.js";
+import apiClient, { clearCsrfToken } from "../../utils/apiClient.js";
 import {
     FaCaretLeft, FaCaretRight, FaSteam, FaXbox, FaGamepad, FaHeart,
     FaComments, FaUserFriends, FaCog, FaSignOutAlt, FaChevronDown, FaChevronUp, FaTimes, FaGlobe, FaTrophy
@@ -35,6 +35,7 @@ function Aside({ isOpen: externalOpen, onClose }) {
     const handleLogout = async () => {
         try {
             await apiClient.post(`/auth/logout`, {});
+            clearCsrfToken();
             toast.success("Logged out successfully");
             setUser(null);
         } catch (error) {

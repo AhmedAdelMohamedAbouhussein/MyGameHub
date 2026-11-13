@@ -17,7 +17,7 @@ import Refresh from './routes/refresh.js';
 import Notifications from './routes/notifications.js';
 
 import logger from './middleware/logger.js';
-import errorHandeler from './middleware/error.js';
+import errorHandler from './middleware/error.js';
 import notfound from './middleware/notfound.js';
 import { globalLimiter } from './middleware/rateLimiter.js';
 import helmet from 'helmet';
@@ -32,7 +32,11 @@ app.set('trust proxy', 1);
 
 // ── redis ──────────────────────────────────────────────────────────
 
-await redisClient.connect();
+try {
+    await redisClient.connect();
+} catch (err) {
+    logger.error({ err }, 'Redis connection failed on startup — continuing without cache');
+}
 
 // ── Core middleware ──────────────────────────────────────────────────────────
 
@@ -46,6 +50,10 @@ app.use(express.json());
 
 app.use(cors(corsOptions));
 app.use(logger);
+app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+});
 app.use(sessionMiddleware);
 
 // CSRF Protection
@@ -69,6 +77,6 @@ app.use('/api/notifications', Notifications);
 
 // ── Error-handling middleware ─────────────────────────────────────────────────
 app.use(notfound);
-app.use(errorHandeler);
+app.use(errorHandler);
 
 export default app;

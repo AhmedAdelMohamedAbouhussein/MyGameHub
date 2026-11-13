@@ -62,6 +62,13 @@ export const addUser = async (req, res, next) => {
 
     }
     catch (error) {
+        if (error.code === 11000) {
+            const field = Object.keys(error.keyPattern || {})[0] || 'field';
+            if (field === 'email') {
+                return res.status(409).json({ message: "User with this email already exists" });
+            }
+            return res.status(409).json({ message: `An account with this ${field} already exists. Please try again.` });
+        }
         next(error);
     }
 }

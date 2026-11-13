@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import userModel from "../../models/User.js";
 import PasswordResetToken from "../../models/PasswordResetToken.js";
 import logger from "../../utils/logger.js";
@@ -51,6 +52,14 @@ export const resetPassword = async (req, res, next) => {
 
         // Update user password
         await userModel.findByIdAndUpdate(userId, { $set: { password: newPassword } });
+
+        // Revoke all active sessions for this user across all devices
+        try {
+            const sessionCollection = mongoose.connection.collection('sessions');
+            await sessionCollection.deleteMany({ "session": { $regex: `"userId":"${userId}"` } });
+        } catch (sessErr) {
+            logger.warn({ sessErr }, 'Failed to revoke sessions after password reset');
+        }
 
         // Mark token as used
         await PasswordResetToken.findByIdAndDelete(tokenDoc._id);

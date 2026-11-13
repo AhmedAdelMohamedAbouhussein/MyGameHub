@@ -51,9 +51,8 @@ function SettingsPage() {
         try {
             setLoading(true);
             const email = user.email;
-            const response = await apiClient.post(`/users/getuseridbyemail`, { email });
-            const userId = response.data.userId;
-            await apiClient.post(`/mail/sendotp`, { userId, email, purpose: "password_reset" });
+            const response = await apiClient.post(`/mail/sendotp`, { userId: user._id, email, purpose: "password_reset" });
+            const userId = response.data.userId || user._id;
             toast.success("Password reset code sent to your email");
             navigate(`/verify?userId=${userId}&email=${encodeURIComponent(email)}&purpose=password_reset`);
         } catch (error) {

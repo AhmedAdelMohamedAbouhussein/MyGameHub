@@ -31,25 +31,43 @@ export const disconnectAccount = async (req, res, next) => {
             }
         }
 
-        // 2. Remove from Owned Games (Normalized Collection)
+        // 2. Remove from Owned Games (Normalized Collection via bulkWrite)
         const gamesOnPlatform = await UserGame.find({ userId, platform });
+        const gameBulkOps = [];
 
         for (const game of gamesOnPlatform) {
-            game.owners = game.owners.filter(o => o.accountId !== accountId);
+            const updatedOwners = game.owners.filter(o => o.accountId !== accountId);
 
-            if (game.owners.length === 0) {
-                await UserGame.deleteOne({ _id: game._id });
+            if (updatedOwners.length === 0) {
+                gameBulkOps.push({
+                    deleteOne: { filter: { _id: game._id } }
+                });
             } else {
-                game.maxProgress = Math.max(...game.owners.map(o => o.progress || 0));
-                await game.save();
+                const maxProgress = Math.max(...updatedOwners.map(o => o.progress || 0));
+                gameBulkOps.push({
+                    updateOne: {
+                        filter: { _id: game._id },
+                        update: {
+                            $set: {
+                                owners: updatedOwners,
+                                maxProgress: maxProgress
+                            }
+                        }
+                    }
+                });
             }
+        }
+
+        if (gameBulkOps.length > 0) {
+            await UserGame.bulkWrite(gameBulkOps, { ordered: false });
         }
 
         // 3. Remove Friends (Normalized Collection)
         await Friendship.deleteMany({ userId, source: platform, linkedAccountId: accountId });
 
-        user.markModified('linkedAccounts');
-        await user.save();
+        await userModel.findByIdAndUpdate(userId, {
+            $set: { linkedAccounts: user.linkedAccounts }
+        }, { runValidators: false });
 
         res.status(200).json({ message: `Disconnected ${platform} account ${accountId} successfully.` });
     } catch (error) {

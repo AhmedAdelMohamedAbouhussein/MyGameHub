@@ -5,8 +5,9 @@ import config from '../../../config/env.js';
 import redisClient from '../../../config/redis.js';
 import logger from '../../../utils/logger.js';
 import { hashId } from '../../../utils/logSanitize.js';
+import pLimit from 'p-limit';
 
-const RAWG_API_KEY = config.RAWG_API_KEY;
+const RAWG_API_KEY = config.rawg.apiKey;
 const ITAD_API_KEY = config.iTAD.apiKey;
 
 // Helper to fetch ITAD pricing for multiple games in one call
@@ -125,7 +126,7 @@ export const toggleWishlist = async (req, res, next) => {
             { upsert: true, new: true }
         );
 
-        const isNew = updatedItem.createdAt === updatedItem.updatedAt;
+        const isNew = updatedItem.createdAt.getTime() === updatedItem.updatedAt.getTime();
 
         return res.status(200).json({
             message: isNew ? "Added to wishlist" : "Wishlist preferences updated",
@@ -159,13 +160,32 @@ export const getWishlist = async (req, res, next) => {
         ]);
 
         // 3. Build wishlist with cached details and live prices
-        const wishlistWithDetails = await Promise.all(wishlistItems.map(async (item, index) => {
+        const rawgLimit = pLimit(5); // max 5 concurrent RAWG requests
+        const wishlistWithDetails = await Promise.all(wishlistItems.map((item, index) => rawgLimit(async () => {
             let details = null;
             const cached = cachedDetails[index];
 
             if (cached) {
                 try {
                     details = JSON.parse(cached);
+                } catch (err) { }
+            }
+
+            if (!details) {
+                // Check if game details are already warmed in game:details cache
+                try {
+                    const detailVal = await redisClient.get(`game:details:${item.gameId}`);
+                    if (detailVal) {
+                        const parsed = JSON.parse(detailVal);
+                        details = {
+                            id: parsed.id,
+                            name: parsed.name,
+                            image: parsed.image,
+                            slug: parsed.slug,
+                            metacritic: parsed.metacritic
+                        };
+                        await redisClient.setEx(cacheKeys[index], 3600, JSON.stringify(details));
+                    }
                 } catch (err) { }
             }
 
@@ -221,7 +241,7 @@ export const getWishlist = async (req, res, next) => {
                 addedAt: item.addedAt,
                 itadId: item.itadId
             };
-        }));
+        })));
 
         res.status(200).json({ wishlist: wishlistWithDetails.filter(i => i !== null) });
     } catch (error) {

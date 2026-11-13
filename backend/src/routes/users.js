@@ -2,7 +2,7 @@ import express from 'express';
 import { body, validationResult } from 'express-validator';
 import { addUser } from '../controllers/users/create/addAndRestoreUsers.js';
 import { getUserById, getUserIdByEmail, loginUser, getUserFriendList, getUserOwnedGames, getUserOwnedGame, getBatchUsers } from '../controllers/users/record/getUser.js';
-import { softDeletUser, hardDeleteUser } from '../controllers/users/delete/softAndHardDeleteUser.js';
+import { softDeleteUser, hardDeleteUser } from '../controllers/users/delete/softAndHardDeleteUser.js';
 import { getPublicProfile, toggleLike, getCommunityUsers } from '../controllers/users/record/profileController.js';
 import { toggleWishlist, getWishlist, checkWishlistStatus } from '../controllers/users/record/wishlistController.js';
 import { setInitialPassword } from '../controllers/users/update/setInitialPassword.js';
@@ -439,7 +439,7 @@ router.post('/friendlist', requireAuth, getUserFriendList);
  *       200:
  *         description: Account deactivated successfully
  */
-router.patch('/delete/soft', requireAuth, softDeletUser);
+router.patch('/delete/soft', requireAuth, softDeleteUser);
 
 /**
  * @swagger

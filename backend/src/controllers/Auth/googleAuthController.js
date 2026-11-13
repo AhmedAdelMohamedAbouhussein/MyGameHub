@@ -7,8 +7,6 @@ import { maskEmail } from '../../utils/logSanitize.js';
 
 const CI = config.google.clientId;
 const CS = config.google.clientSecret;
-const oAuth2Client = new OAuth2Client(CI, CS, 'postmessage');
-
 // @desc  get access token from Google to login user
 // @route  POST /auth/google/access-token
 export const googleLogin = async (req, res, next) => {
@@ -18,6 +16,7 @@ export const googleLogin = async (req, res, next) => {
         const ONE_DAY = 1000 * 60 * 60 * 24;
         const SEVEN_DAYS = ONE_DAY * 7;
 
+        const oAuth2Client = new OAuth2Client(CI, CS, 'postmessage');
         const { tokens } = await oAuth2Client.getToken(req.body.code); // exchange code for tokens
         oAuth2Client.setCredentials(tokens); // Set the credentials
         const oauth2 = google.oauth2({
@@ -79,6 +78,7 @@ export const googleLogin = async (req, res, next) => {
 export const googleSignup = async (req, res, next) => {
     try {
 
+        const oAuth2Client = new OAuth2Client(CI, CS, 'postmessage');
         const { tokens } = await oAuth2Client.getToken(req.body.code); // exchange code for tokens
         oAuth2Client.setCredentials(tokens); // Set the credentials
         const oauth2 = google.oauth2({

@@ -20,8 +20,8 @@ export const authLimiter = rateLimit({
 
 export const syncLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 7, // Limit each IP to 10 sync requests per 15 minutes
-    message: { message: "Too many sync attempts from this IP, please try again after 10 minutes" },
+    max: 7, // Limit each IP to 7 sync requests per 15 minutes
+    message: { message: "Too many sync attempts from this IP, please try again after 15 minutes" },
     standardHeaders: true,
     legacyHeaders: false,
 });

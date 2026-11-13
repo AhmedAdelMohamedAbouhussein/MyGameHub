@@ -16,7 +16,7 @@ export const authUser = async (req, res, next) => {
             return next(error);
         }
 
-        // Fetch user info from DB using the session's userId, including password for state check
+        // Fetch user info from DB using the session's userId, including password for hasPassword check
         const user = await userModel.findById(req.session.userId).select("+password");
 
         if (!user) {
@@ -34,6 +34,7 @@ export const authUser = async (req, res, next) => {
         ]);
 
         const userObj = user.toJSON();
+        delete userObj.password; // Defense-in-depth: ensure password hash is never exposed
         userObj.friendsCount = friendCount;
         userObj.totalGames = gameCount;
 

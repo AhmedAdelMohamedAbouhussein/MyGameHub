@@ -80,9 +80,8 @@ function LoginPage() {
         return;
       }
       setLoading(true);
-      const response = await apiClient.post(`/users/getuseridbyemail`, { email });
+      const response = await apiClient.post(`/mail/sendotp`, { email, purpose: "password_reset" });
       const userId = response.data.userId;
-      await apiClient.post(`/mail/sendotp`, { userId, email, purpose: "password_reset" });
       toast.success("OTP sent to your email");
       navigate(`/verify?userId=${userId}&email=${encodeURIComponent(email)}&purpose=password_reset`);
     }
@@ -128,9 +127,8 @@ function LoginPage() {
     try {
       const { email } = formData;
       setLoading(true);
-      const response = await apiClient.post(`/users/getuseridbyemail`, { email });
+      const response = await apiClient.post(`/mail/sendotp`, { email, purpose });
       const userId = response.data.userId;
-      await apiClient.post(`/mail/sendotp`, { userId, email, purpose });
       navigate(`/verify?userId=${userId}&email=${encodeURIComponent(email)}&purpose=${purpose}`);
     }
     catch (error) {

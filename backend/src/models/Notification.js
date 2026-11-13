@@ -38,6 +38,10 @@ const notificationSchema = new mongoose.Schema({
     timestamps: false // We use our own createdAt with TTL
 });
 
+// Compound indices for fast notification list queries and unread count polling
+notificationSchema.index({ recipient: 1, createdAt: -1 });
+notificationSchema.index({ recipient: 1, isRead: 1 });
+
 const Notification = mongoose.model('Notification', notificationSchema);
 
 export default Notification;

@@ -18,13 +18,15 @@ export const getPublicProfile = async (req, res, next) => {
             currentUserPublicID = currentUser?.publicID;
         }
 
+        const safeParam = param.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
         // Try profileHandle first (case-insensitive), then fall back to publicID (case-insensitive)
         let targetUser = await userModel.findOne({ 
-            profileHandle: { $regex: new RegExp(`^${param}$`, 'i') } 
+            profileHandle: { $regex: new RegExp(`^${safeParam}$`, 'i') } 
         });
         if (!targetUser) {
             targetUser = await userModel.findOne({ 
-                publicID: { $regex: new RegExp(`^${param}$`, 'i') } 
+                publicID: { $regex: new RegExp(`^${safeParam}$`, 'i') } 
             });
         }
 

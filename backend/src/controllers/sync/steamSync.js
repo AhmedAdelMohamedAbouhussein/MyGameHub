@@ -96,13 +96,14 @@ export const steamReturn = (req, res, next) => {
         // ✅ Steam login succeeded
         try {
             const userId = req.session.userId;
+            if (!userId) return res.redirect(`${APP_FRONTEND_URL}/library?error=not_authenticated`);
             const steamId = user._json.steamid;
             const displayName = user.displayName || user._json.personaname;
             const freshAvatarUrl = user._json.avatarfull;
 
             // 1. Fetch User and Check for existing account
             const dbUser = await userModel.findById(userId);
-            if (!dbUser) return res.redirect("/");
+            if (!dbUser) return res.redirect(`${APP_FRONTEND_URL}/library?error=user_not_found`);
 
             let linkedAccounts = dbUser.linkedAccounts || new Map();
             let steamAccounts = linkedAccounts.get("Steam") || [];
@@ -266,8 +267,9 @@ export const steamReturn = (req, res, next) => {
             }
 
             // 5. Final Save
-            dbUser.markModified('linkedAccounts');
-            await dbUser.save();
+            await userModel.findByIdAndUpdate(userId, {
+                $set: { linkedAccounts: dbUser.linkedAccounts }
+            }, { runValidators: false });
 
             res.redirect(`${APP_FRONTEND_URL}/library`)
         }

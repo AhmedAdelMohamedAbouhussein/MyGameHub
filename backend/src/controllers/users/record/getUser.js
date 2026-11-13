@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import userModel from "../../../models/User.js";
 import UserGame from "../../../models/UserGame.js";
 import Friendship from "../../../models/Friendship.js";
@@ -22,7 +23,7 @@ export const getUserById = async (req, res, next) => {
       return next(err);
     }
 
-    const user = await userModel.findOne({ publicID }).select('-email -linkedAccounts');
+    const user = await userModel.findOne({ publicID, isDeleted: false }).select('-email -linkedAccounts');
 
     if (!user) {
       const err = new Error("User not found");
@@ -40,30 +41,12 @@ export const getUserById = async (req, res, next) => {
 
 
 
-// @desc   Get user by ID
+// @desc   Get user by ID (Deprecated)
 // @route  POST /api/users/getuseridbyemail
-export const getUserIdByEmail = async (req, res, next) => {
-  try {
-    const email = req.body.email;
-    if (!email || typeof email !== 'string') {
-      const err = new Error("User Email is required and must be a string");
-      err.status = 400;
-      return next(err);
-    }
-
-    const user = await userModel.findOne({ email: email });
-    if (!user) {
-      const err = new Error("User email not found");
-      err.status = 404;
-      return next(err);
-    }
-
-    res.status(200).json({ userId: user._id });
-  }
-  catch (error) {
-    const err = new Error("Wasn't able to get user");
-    next(err);
-  }
+export const getUserIdByEmail = async (req, res) => {
+  return res.status(410).json({ 
+    message: "Endpoint deprecated for security. Use /api/mail/sendotp directly." 
+  });
 };
 
 const ONE_DAY = 1000 * 60 * 60 * 24;
@@ -146,7 +129,6 @@ export const loginUser = async (req, res, next) => {
 // @route  POST /api/users/ownedgames
 export const getUserOwnedGames = async (req, res, next) => {
   try {
-    const mongoose = (await import('mongoose')).default;
     const userId = req.session.userId;
     if (!userId) {
       return res.status(401).json({ message: "Not authenticated" });
@@ -154,8 +136,11 @@ export const getUserOwnedGames = async (req, res, next) => {
 
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
-    // Fetch all games for this user (using lean for performance)
-    const games = await UserGame.find({ userId: userObjectId }).lean();
+    // Fetch all games for this user (project out detailed achievements to keep response payload lightweight)
+    const games = await UserGame.find(
+      { userId: userObjectId },
+      { 'owners.achievements': 0 }
+    ).lean();
 
     // Group by platform to maintain the original API response structure
     const ownedGames = {};
@@ -169,7 +154,7 @@ export const getUserOwnedGames = async (req, res, next) => {
       // Surface primary stats for the frontend library view
       if (gameObj.owners.length > 0) {
         gameObj.progress = gameObj.maxProgress || gameObj.owners[0].progress || 0;
-        gameObj.achievements = gameObj.owners[0].achievements || [];
+        gameObj.achievements = [];
       } else {
         gameObj.progress = 0;
         gameObj.achievements = [];
@@ -205,8 +190,8 @@ export const getUserOwnedGame = async (req, res, next) => {
       if (!fallbackGame) {
         return res.status(404).json({ message: `Game with id ${id} not found.` });
       }
-      return res.status(301).json({ 
-        message: "Platform mismatch, redirecting...", 
+      return res.status(200).json({ 
+        message: "Platform mismatch — game found on a different platform", 
         redirectPlatform: fallbackGame.platform 
       });
     }
@@ -340,6 +325,10 @@ export const getBatchUsers = async (req, res, next) => {
 
     if (publicIDs.length === 0) {
       return res.status(200).json({ users: [] });
+    }
+
+    if (publicIDs.length > 100) {
+      return res.status(400).json({ message: "Batch size exceeds maximum limit of 100 publicIDs" });
     }
 
     if (!publicIDs.every(id => typeof id === 'string')) {

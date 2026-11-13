@@ -3,6 +3,7 @@ import crypto from "crypto";
 import OtpSchema from '../../models/Otp.js'
 import userModel from '../../models/User.js'
 import PasswordResetToken from "../../models/PasswordResetToken.js";
+import config from '../../config/env.js';
 
 // @desc   Verify user's OTP
 // @route  POST /api/mail/verifyOtp
@@ -128,9 +129,15 @@ export const verifyOtp = async (req, res, next) => {
             // Delete OTP after success
             await OtpSchema.deleteOne({ _id: userOtpVerification._id });
 
+            const cookieOptions = {
+                httpOnly: true,
+                secure: config.nodeEnv === "production",
+                sameSite: config.nodeEnv === "production" ? "none" : "lax",
+            };
+
             return req.session.destroy((err) => {
                 if (err) return next(err);
-                res.clearCookie("connect.sid");
+                res.clearCookie("connect.sid", cookieOptions);
                 return res.json({
                     message: "Account permanently deleted successfully",
                 });
@@ -146,9 +153,15 @@ export const verifyOtp = async (req, res, next) => {
             // Delete OTP after success
             await OtpSchema.deleteOne({ _id: userOtpVerification._id });
 
+            const cookieOptions = {
+                httpOnly: true,
+                secure: config.nodeEnv === "production",
+                sameSite: config.nodeEnv === "production" ? "none" : "lax",
+            };
+
             return req.session.destroy((err) => {
                 if (err) return next(err);
-                res.clearCookie("connect.sid");
+                res.clearCookie("connect.sid", cookieOptions);
                 return res.json({
                     message: "Account deactivated successfully. It will be permanently deleted after 30 days.",
                 });

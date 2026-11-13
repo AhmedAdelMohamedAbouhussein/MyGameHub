@@ -37,7 +37,6 @@ const router = express.Router();
  *                 enum: [email_verification, password_reset, restore_account, permanently_delete_account, deactivate_account]
  *                 description: Purpose of the OTP
  *             required:
- *               - userId
  *               - email
  *               - purpose
  *             example:

@@ -113,9 +113,14 @@ export const startWishlistCron = () => {
                 userItemMap[uId].push(item);
             }
 
+            // Batch-fetch all users in one query instead of one-by-one inside the loop
+            const userIds = Object.keys(userItemMap);
+            const users = await User.find({ _id: { $in: userIds }, isDeleted: false });
+            const usersById = new Map(users.map(u => [u._id.toString(), u]));
+
             for (const [userId, items] of Object.entries(userItemMap)) {
-                const user = await User.findById(userId);
-                if (!user || user.isDeleted) continue;
+                const user = usersById.get(userId);
+                if (!user) continue;
 
                 const userPriceDrops = [];
 
@@ -425,8 +430,9 @@ export const startTokenRefreshCron = () => {
                 }
 
                 if (userModified) {
-                    user.markModified('linkedAccounts');
-                    await user.save();
+                    await User.findByIdAndUpdate(user._id, {
+                        $set: { linkedAccounts: user.linkedAccounts }
+                    }, { runValidators: false });
                 }
             }
 

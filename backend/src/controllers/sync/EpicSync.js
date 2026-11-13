@@ -28,6 +28,7 @@ export function syncWithEpic(req, res) {
 // Step 2: Handle OAuth callback and sync
 export async function epicReturn(req, res) {
   const userId = req.session.userId;
+  if (!userId) return res.redirect(`${FRONTEND_URL}/library?error=not_authenticated`);
   const code = req.query.code;
   if (!code) return res.redirect(`${FRONTEND_URL}/library?error=missing_code`);
 
@@ -138,7 +139,9 @@ export async function epicReturn(req, res) {
       await Friendship.bulkWrite(friendBulkOps, { ordered: false });
     }
 
-    await dbUser.save();
+    await userModel.findByIdAndUpdate(userId, {
+      $set: { linkedAccounts: dbUser.linkedAccounts }
+    }, { runValidators: false });
     logger.info({ userId: hashId(userId), provider: 'Epic' }, 'Epic sync complete');
     res.redirect(`${FRONTEND_URL}/library?sync=epic_success`);
 

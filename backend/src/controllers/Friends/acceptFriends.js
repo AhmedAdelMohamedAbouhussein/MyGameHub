@@ -19,6 +19,21 @@ export const acceptFriends = async (req, res, next) => {
 
     const publicID = user.publicID;
 
+    // Security Check: Only the recipient (where requestedByMe is false) can accept the request
+    const incomingRequest = await Friendship.findOne({
+      userId: user._id,
+      friendUserPublicID: friendPublicID,
+      source: "User",
+      status: "pending",
+      requestedByMe: false
+    });
+
+    if (!incomingRequest) {
+      const error = new Error("No incoming pending request found to accept");
+      error.status = 400;
+      return next(error);
+    }
+
     // Update status to accepted for both friendship documents
     const result = await Friendship.updateMany(
       {

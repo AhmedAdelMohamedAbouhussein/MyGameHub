@@ -42,7 +42,7 @@ function LibraryPage() {
     queryKey: ["ownedGames"],
     queryFn: fetchOwnedGames,
     enabled: !!user,
-    staleTime: 0
+    staleTime: 1000 * 60 * 5 // 5 minutes (manual refresh invalidates immediately)
   });
 
   const {

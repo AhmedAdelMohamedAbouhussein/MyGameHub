@@ -5,7 +5,7 @@ import { getGameTrailer } from "../config/youtube.js";
 import redisClient from "../config/redis.js";
 import logger from "../utils/logger.js";
 
-const RAWG_API_KEY = config.RAWG_API_KEY;
+const RAWG_API_KEY = config.rawg.apiKey;
 
 // ── Shared axios client with 5s timeout ──────────────────────────────────────
 const axiosClient = axios.create({ timeout: 5000 });
@@ -14,6 +14,7 @@ const axiosClient = axios.create({ timeout: 5000 });
 const TTL_GAME_DETAILS = 3600;  // 1 hour
 const TTL_LANDING_PAGE = 36000;   // 10 hour
 const TTL_SEARCH = 300;   // 5 min
+const TTL_STORES = 3600; // 1 hour — store availability changes slowly
 
 const formatRequirements = (req) => {
     if (!req) return null;
@@ -65,6 +66,7 @@ async function cacheGet(key) {
     } catch (err) {
         logger.warn({ key, err }, 'Redis GET error');
     }
+    logger.debug({ key }, 'Cache MISS');
     return null;
 }
 
@@ -89,8 +91,7 @@ export const getTopSellers = async (req, res, next) => {
     try {
         const response = await axiosClient.get('https://store.steampowered.com/api/featuredcategories');
 
-        if (response.status === 200) {
-            if (!response.data || !response.data.top_sellers || !response.data.top_sellers.items) {
+        if (!response.data || !response.data.top_sellers || !response.data.top_sellers.items) {
                 const err = new Error('Top sellers data not found in response');
                 err.status = 404;
                 return next(err);
@@ -103,11 +104,6 @@ export const getTopSellers = async (req, res, next) => {
 
             await cacheSet(cacheKey, formattedGames, TTL_LANDING_PAGE);
             res.status(200).json(formattedGames);
-        } else {
-            const err = new Error('Failed to fetch top selling games from Steam API');
-            err.status = response.status;
-            next(err);
-        }
     } catch (error) {
         next(error);
     }
@@ -364,7 +360,7 @@ export const getOneGameDetails = async (req, res, next) => {
                             rawgTrailer:  null, // RAWG-exclusive, unavailable in fallback
                         };
 
-                        await cacheSet(cacheKey, fallbackProfile, 120);
+                        await cacheSet(`${cacheKey}:fallback`, fallbackProfile, 120);
                         return res.json(fallbackProfile);
                     }
                 }
@@ -418,13 +414,14 @@ export const searchGames = async (req, res, next) => {
     }
 
     // ── Cache check ───────────────────────────────────────────────────────────
-    const cacheKey = `game:search:${query.trim().toLowerCase()}`;
+    const sanitizedQuery = query.trim().toLowerCase().slice(0, 100);
+    const cacheKey = `game:search:${sanitizedQuery}`;
     const cached = await cacheGet(cacheKey);
     if (cached) return res.status(200).json(cached);
 
     try {
         logger.debug({ query }, 'Game search request');
-        const response = await axiosClient.get(`https://api.rawg.io/api/games?search=${query}&key=${RAWG_API_KEY}&page_size=20`);
+        const response = await axiosClient.get(`https://api.rawg.io/api/games?search=${sanitizedQuery}&key=${RAWG_API_KEY}&page_size=20`);
 
         if (response.status === 200) {
             const results = response.data.results.map(game => ({
@@ -445,7 +442,7 @@ export const searchGames = async (req, res, next) => {
         logger.warn({ err: error.message, query }, 'RAWG unavailable for search – falling back to Steam Store Search');
         try {
             const steamRes = await axiosClient.get(
-                `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&l=english&cc=US`
+                `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(sanitizedQuery)}&l=english&cc=US`
             );
             const steamItems = steamRes.data?.items || [];
             if (steamItems.length > 0) {
@@ -513,7 +510,7 @@ export const getGameStores = async (req, res) => {
 
             const result = { stores };
 
-            await cacheSet(cacheKey, result, TTL_SEARCH);
+            await cacheSet(cacheKey, result, TTL_STORES);
 
             return res.status(200).json(result);
         }

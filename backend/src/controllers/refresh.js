@@ -146,8 +146,9 @@ export const refreshOwnedGames = async (req, res, next) => {
         }
 
         if (hasChanges) {
-            dbUser.markModified('linkedAccounts');
-            await dbUser.save();
+            await userModel.findByIdAndUpdate(userId, {
+                $set: { linkedAccounts: dbUser.linkedAccounts }
+            }, { runValidators: false });
         }
 
         return res.status(200).json({

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import OtpSchema from '../../models/Otp.js'
 import userModel from '../../models/User.js';
 import config from '../../config/env.js'
@@ -8,7 +9,7 @@ export async function sendOtpToUser({ userId, email, purpose, userName }) {
     try {
         await OtpSchema.deleteMany({ userId: userId, purpose: purpose });
 
-        const otp = String(Math.floor(100000 + Math.random() * 900000)); // ensures 6 digits
+        const otp = String(crypto.randomInt(100000, 1000000)); // Cryptographically secure 6-digit OTP
 
         const subjectMap = {
             email_verification: "Verify Your Email - GameHub",
@@ -82,8 +83,8 @@ export const sendOtp = async (req, res, next) => {
     try {
         const { userId, email, purpose } = req.body;
 
-        if (!email || !userId || !purpose) {
-            const error = new Error("missing body parameters");
+        if ((!email && !userId) || !purpose) {
+            const error = new Error("Missing required body parameters (email/userId, purpose)");
             error.status = 400;
             return next(error);
         }
@@ -94,13 +95,21 @@ export const sendOtp = async (req, res, next) => {
             return next(error);
         }
 
-        // Fetch user to check resend count
-        const user = await userModel.findById(userId);
+        // Fetch user by userId or email to check resend count
+        let user;
+        if (userId) {
+            user = await userModel.findById(userId);
+        } else if (email) {
+            user = await userModel.findOne({ email });
+        }
+
         if (!user) {
             const error = new Error("User not found");
             error.status = 404;
             return next(error);
         }
+
+        const effectiveUserId = user._id;
 
         if (purpose === "email_verification") {
             if (user.isVerified) {
@@ -109,11 +118,11 @@ export const sendOtp = async (req, res, next) => {
                 return next(error);
             }
 
-            await checkResendLimit(user, userId, "emailVerification");
+            await checkResendLimit(user, effectiveUserId, "emailVerification");
         }
 
         if (purpose === "password_reset") {
-            await checkResendLimit(user, userId, "passwordReset");
+            await checkResendLimit(user, effectiveUserId, "passwordReset");
         }
 
         if (purpose === "restore_account") {
@@ -122,11 +131,11 @@ export const sendOtp = async (req, res, next) => {
                 error.status = 400;
                 return next(error);
             }
-            await checkResendLimit(user, userId, "restoreAccount");
+            await checkResendLimit(user, effectiveUserId, "restoreAccount");
         }
 
         if (purpose === "permanently_delete_account") {
-            await checkResendLimit(user, userId, "permanentlyDeleteAccount");
+            await checkResendLimit(user, effectiveUserId, "permanentlyDeleteAccount");
         }
 
         if (purpose === "deactivate_account") {
@@ -135,15 +144,15 @@ export const sendOtp = async (req, res, next) => {
                 error.status = 409;
                 return next(error);
             }
-            await checkResendLimit(user, userId, "deactivateAccount");
+            await checkResendLimit(user, effectiveUserId, "deactivateAccount");
         }
 
-        await sendOtpToUser({ userId, email: user.email, purpose, userName: user.name });
-
+        await sendOtpToUser({ userId: effectiveUserId, email: user.email, purpose, userName: user.name });
 
         res.json({
-            message: "verification email sent successfully, OTP will expire in 10 min"
-        })
+            message: "verification email sent successfully, OTP will expire in 10 min",
+            userId: effectiveUserId
+        });
     }
     catch (err) {
         next(err);

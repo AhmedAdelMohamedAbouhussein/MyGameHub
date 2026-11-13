@@ -184,8 +184,9 @@ export const PSNloginWithNpsso = async (req, res, next) => {
             friendBulkOps.length > 0 ? Friendship.bulkWrite(friendBulkOps, { ordered: false }) : Promise.resolve()
         ]);
 
-        dbUser.markModified('linkedAccounts');
-        await dbUser.save();
+        await userModel.findByIdAndUpdate(userId, {
+            $set: { linkedAccounts: dbUser.linkedAccounts }
+        }, { runValidators: false });
 
         logger.info({ userId: hashId(userId) }, 'PSN multi-account sync completed');
         res.status(200).json({ message: "PSN synced successfully" });

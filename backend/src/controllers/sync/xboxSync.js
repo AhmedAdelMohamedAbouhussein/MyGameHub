@@ -32,6 +32,7 @@ export function syncWithXbox(req, res) {
 
 export async function xboxReturn(req, res) {
     const userId = req.session.userId;
+    if (!userId) return res.status(401).json({ error: "Not authenticated" });
 
     const code = req.query.code;
     if (!code) return res.status(400).send("No code provided");
@@ -274,8 +275,9 @@ export async function xboxReturn(req, res) {
             friendBulkOps.length > 0 ? Friendship.bulkWrite(friendBulkOps, { ordered: false }) : Promise.resolve()
         ]);
 
-        dbUser.markModified('linkedAccounts');
-        await dbUser.save();
+        await userModel.findByIdAndUpdate(userId, {
+            $set: { linkedAccounts: dbUser.linkedAccounts }
+        }, { runValidators: false });
 
         res.redirect(`${APP_FRONTEND_URL}/library`)
 

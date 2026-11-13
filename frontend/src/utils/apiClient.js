@@ -8,6 +8,7 @@ const apiClient = axios.create({
 });
 
 let csrfToken = null;
+let csrfTokenPromise = null;
 
 // Interceptor to add CSRF token to state-changing requests
 apiClient.interceptors.request.use(async (config) => {
@@ -16,15 +17,20 @@ apiClient.interceptors.request.use(async (config) => {
     // Don't intercept the csrf-token endpoint itself to prevent infinite loops
     if (isStateChanging && !config.url?.includes('/csrf-token')) {
         if (!csrfToken) {
-            try {
-                // Use a separate axios call to avoid interceptor recursion
-                const res = await axios.get(`${BACKEND_BASE}/api/csrf-token`, {
+            if (!csrfTokenPromise) {
+                csrfTokenPromise = axios.get(`${BACKEND_BASE}/api/csrf-token`, {
                     withCredentials: true
+                }).then(res => {
+                    csrfToken = res.data.token;
+                    return csrfToken;
+                }).catch(err => {
+                    console.error('Failed to fetch CSRF token:', err);
+                    return null;
+                }).finally(() => {
+                    csrfTokenPromise = null;
                 });
-                csrfToken = res.data.token;
-            } catch (err) {
-                console.error('Failed to fetch CSRF token:', err);
             }
+            await csrfTokenPromise;
         }
         if (csrfToken) {
             config.headers['x-csrf-token'] = csrfToken;
@@ -46,6 +52,7 @@ apiClient.interceptors.response.use(
             if (!originalRequest._retry) {
                 originalRequest._retry = true;
                 csrfToken = null; // Clear invalid token
+                csrfTokenPromise = null;
 
                 // Fetch a new one
                 try {
@@ -63,5 +70,11 @@ apiClient.interceptors.response.use(
         return Promise.reject(error);
     }
 );
+
+/** Call this after a successful logout to prevent the stale CSRF token being reused in the next session. */
+export function clearCsrfToken() {
+    csrfToken = null;
+    csrfTokenPromise = null;
+}
 
 export default apiClient;

@@ -10,7 +10,15 @@ import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary.jsx';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes default
+      refetchOnWindowFocus: false, // Prevent aggressive network requests on tab switching
+      retry: 1
+    }
+  }
+});
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 

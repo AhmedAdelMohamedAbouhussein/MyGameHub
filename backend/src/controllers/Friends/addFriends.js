@@ -8,15 +8,22 @@ export const addFriends = async (req, res, next) => {
   const friendPublicID = decodeURIComponent(req.params.friendId); // param now refers to friend's publicID
 
   try {
-    // Check that both users exist
+    // Check that both users exist and friend is active
     const [user, friend] = await Promise.all([
       userModel.findById(req.session.userId),
-      userModel.findOne({ publicID: friendPublicID }),
+      userModel.findOne({ publicID: friendPublicID, isDeleted: false }),
     ]);
 
     if (!user || !friend) {
-      const error = new Error("One or both users not found");
+      const error = new Error("User not found");
       error.status = 404;
+      return next(error);
+    }
+
+    // Privacy Check: Ensure target user allows friend requests
+    if (friend.allowPublicFriendRequests === false) {
+      const error = new Error("This user is not accepting friend requests");
+      error.status = 403;
       return next(error);
     }
 

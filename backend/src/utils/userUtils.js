@@ -1,13 +1,15 @@
 import mongoose from 'mongoose';
 import { nanoid } from "nanoid";
+import crypto from 'crypto';
 
 export const generatePublicID = async function (name) {
     let isUnique = false;
     let newID;
 
     while (!isUnique) {
-        const cleanName = (name || "User").replace(/\s+/g, "");
-        const randomDigits = Math.floor(10000 + Math.random() * 90000); // 5-digit number
+        // Strip whitespace and hash symbol so # remains the sole discriminator delimiter
+        const cleanName = (name || "User").replace(/[\s#]+/g, "").slice(0, 30) || "User";
+        const randomDigits = crypto.randomInt(10000, 100000); // 5-digit number
         newID = `${cleanName}#${randomDigits}`;
 
         const existing = await mongoose.models.User.findOne({ publicID: newID });

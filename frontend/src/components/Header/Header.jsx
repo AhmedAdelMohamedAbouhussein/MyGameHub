@@ -2,7 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useContext, useState, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import apiClient from "../../utils/apiClient.js";
+import apiClient, { clearCsrfToken } from "../../utils/apiClient.js";
 import AuthContext from "../../contexts/AuthContext";
 import { FaCog, FaSignOutAlt, FaBars, FaTimes, FaCopy, FaBell } from "react-icons/fa";
 
@@ -81,6 +81,7 @@ function Header() {
     const handleLogout = async () => {
         try {
             await apiClient.post(`/auth/logout`, {});
+            clearCsrfToken();
             toast.success("Logged out successfully");
             setUser(null);
             setIsMobileMenuOpen(false);
