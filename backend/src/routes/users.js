@@ -3,7 +3,7 @@ import { body, validationResult } from 'express-validator';
 import { addUser } from '../controllers/users/create/addAndRestoreUsers.js';
 import { getUserById, getUserIdByEmail, loginUser, getUserFriendList, getUserOwnedGames, getUserOwnedGame, getBatchUsers } from '../controllers/users/record/getUser.js';
 import { softDeleteUser, hardDeleteUser } from '../controllers/users/delete/softAndHardDeleteUser.js';
-import { getPublicProfile, toggleLike, getCommunityUsers } from '../controllers/users/record/profileController.js';
+import { getPublicProfile, toggleLike, getCommunityUsers, compareLibraries } from '../controllers/users/record/profileController.js';
 import { toggleWishlist, getWishlist, checkWishlistStatus } from '../controllers/users/record/wishlistController.js';
 import { setInitialPassword } from '../controllers/users/update/setInitialPassword.js';
 import requireAuth from '../middleware/requireAuth.js';
@@ -461,6 +461,28 @@ router.delete('/delete/hard', requireAuth, hardDeleteUser);
  *     tags: [Users]
  */
 router.get('/community/all', getCommunityUsers);
+
+/**
+ * @swagger
+ * /api/users/profile/{handle}/compare:
+ *   get:
+ *     summary: Compare libraries with another user to find shared games
+ *     tags: [Users]
+ *     parameters:
+ *       - in: path
+ *         name: handle
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Comparison returned
+ *       403:
+ *         description: Profile is private
+ *       404:
+ *         description: User not found
+ */
+router.get('/profile/:handle/compare', requireAuth, compareLibraries);
 
 /**
  * @swagger

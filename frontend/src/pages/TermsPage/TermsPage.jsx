@@ -3,8 +3,8 @@ import SEO from '../../components/SEO/SEO.jsx';
 import '../PrivacyPage/PrivacyPage.css';
 
 const TermsPage = () => {
-    const lastUpdated = "May 10, 2026";
-    const supportEmail = "ahmedadelabouhussein333@gmail.com";
+    const lastUpdated = "November 13, 2026";
+    const supportEmail = "support@my-gamehub.com";
 
     return (
         <div className="privacy-container">

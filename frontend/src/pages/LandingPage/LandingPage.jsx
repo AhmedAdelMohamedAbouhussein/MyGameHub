@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { FaSteam, FaPlaystation, FaXbox, FaArrowRight, FaGamepad, FaInfoCircle } from "react-icons/fa";
+import { SiEpicgames } from "react-icons/si";
 import Header from "../../components/Header/Header.jsx";
 import Footer from "../../components/Footer/Footer.jsx";
 import AuthContext from "../../contexts/AuthContext.jsx";
@@ -286,8 +287,8 @@ function LandingPage() {
                   className="group relative p-10 rounded-3xl bg-midnight-700/40 border border-midnight-500/20 hover:border-accent/40 transition-all duration-500 cursor-pointer overflow-hidden h-[280px] flex flex-col items-center justify-center text-center"
                 >
                   <div className="absolute -top-10 -right-10 w-32 h-32 bg-accent/5 rounded-full blur-2xl group-hover:bg-accent/10 transition-all" />
-                  <div className="w-20 h-20 rounded-3xl bg-midnight-800 flex items-center justify-center gap-2 text-accent shadow-2xl p-4 mb-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-white transition-all">
-                    <FaSteam size={20} /> <FaPlaystation size={20} /> <FaXbox size={20} />
+                  <div className="w-20 h-20 rounded-3xl bg-midnight-800 flex items-center justify-center gap-1.5 text-accent shadow-2xl p-3 mb-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-white transition-all">
+                    <FaSteam size={16} /> <FaPlaystation size={16} /> <FaXbox size={16} /> <SiEpicgames size={16} />
                   </div>
                   <div>
                     <h3 className="text-2xl font-black text-white uppercase mb-2">Auto-Sync Library</h3>

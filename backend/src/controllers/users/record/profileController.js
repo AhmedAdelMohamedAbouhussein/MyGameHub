@@ -300,3 +300,152 @@ export const getCommunityUsers = async (req, res, next) => {
         next(error);
     }
 };
+
+/**
+ * @desc    Compare library with another user to find shared / co-op games
+ * @route   GET /api/users/profile/:handle/compare
+ * @access  Private (User must be logged in)
+ */
+export const compareLibraries = async (req, res, next) => {
+    try {
+        const currentUserId = req.session?.userId;
+        if (!currentUserId) {
+            return res.status(401).json({ message: "Authentication required." });
+        }
+
+        const param = decodeURIComponent(req.params.handle).trim();
+        const safeParam = param.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        // Resolve target user
+        let targetUser = await userModel.findOne({ 
+            profileHandle: { $regex: new RegExp(`^${safeParam}$`, 'i') } 
+        });
+        if (!targetUser) {
+            targetUser = await userModel.findOne({ 
+                publicID: { $regex: new RegExp(`^${safeParam}$`, 'i') } 
+            });
+        }
+
+        if (!targetUser || targetUser.isDeleted) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        const currentUser = await userModel.findById(currentUserId);
+        if (!currentUser) {
+            return res.status(401).json({ message: "Current user not found." });
+        }
+
+        const isSelf = targetUser._id.toString() === currentUserId.toString();
+
+        // Privacy Check
+        let isFriend = false;
+        if (!isSelf) {
+            const relationship = await Friendship.findOne({
+                userId: targetUser._id,
+                source: "User",
+                friendUserPublicID: currentUser.publicID,
+                status: "accepted"
+            });
+            if (relationship) isFriend = true;
+        }
+
+        const canSeeStats = targetUser.profileVisibility === "public" || isFriend || isSelf;
+        if (!canSeeStats) {
+            return res.status(403).json({ message: "This user's profile is private." });
+        }
+
+        // Fetch games for both users excluding heavy achievements array
+        const [myGames, theirGames] = await Promise.all([
+            UserGame.find({ userId: currentUserId }, { 'owners.achievements': 0 }).lean(),
+            UserGame.find({ userId: targetUser._id }, { 'owners.achievements': 0 }).lean()
+        ]);
+
+        const buildGameMap = (games) => {
+            const map = new Map();
+            for (const g of games) {
+                const rawName = g.gameName || 'Unknown Game';
+                const key = rawName.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (!key) continue;
+
+                let hoursNum = 0;
+                if (g.totalHours) {
+                    const match = g.totalHours.match(/(\d+)h/);
+                    if (match) hoursNum = parseInt(match[1], 10);
+                }
+
+                if (!map.has(key)) {
+                    map.set(key, {
+                        gameName: rawName,
+                        coverImage: g.coverImage || null,
+                        platforms: [g.platform],
+                        hours: hoursNum,
+                        progress: g.maxProgress || 0,
+                        gameId: g.gameId
+                    });
+                } else {
+                    const existing = map.get(key);
+                    if (g.platform && !existing.platforms.some(p => p.toLowerCase() === g.platform.toLowerCase())) {
+                        existing.platforms.push(g.platform);
+                    }
+                    if (!existing.coverImage && g.coverImage) {
+                        existing.coverImage = g.coverImage;
+                    }
+                    existing.hours += hoursNum;
+                    existing.progress = Math.max(existing.progress, g.maxProgress || 0);
+                }
+            }
+            return map;
+        };
+
+        const myMap = buildGameMap(myGames);
+        const theirMap = buildGameMap(theirGames);
+
+        const sharedGames = [];
+        for (const [key, myGame] of myMap.entries()) {
+            if (theirMap.has(key)) {
+                const theirGame = theirMap.get(key);
+                const theirPlatformsLower = theirGame.platforms.map(p => p.toLowerCase());
+                const sharedPlatforms = myGame.platforms.filter(p => theirPlatformsLower.includes(p.toLowerCase()));
+
+                sharedGames.push({
+                    gameName: myGame.gameName || theirGame.gameName,
+                    coverImage: myGame.coverImage || theirGame.coverImage || null,
+                    myPlatforms: myGame.platforms,
+                    theirPlatforms: theirGame.platforms,
+                    sharedPlatforms,
+                    hasSharedPlatform: sharedPlatforms.length > 0,
+                    myHours: myGame.hours,
+                    theirHours: theirGame.hours,
+                    myProgress: myGame.progress,
+                    theirProgress: theirGame.progress,
+                    myGameId: myGame.gameId,
+                    myPlatform: myGame.platforms[0] || 'Steam'
+                });
+            }
+        }
+
+        // Sort: shared platforms first (ready for direct co-op), then by combined playtime descending
+        sharedGames.sort((a, b) => {
+            if (b.hasSharedPlatform !== a.hasSharedPlatform) {
+                return b.hasSharedPlatform ? 1 : -1;
+            }
+            return (b.myHours + b.theirHours) - (a.myHours + a.theirHours);
+        });
+
+        res.status(200).json({
+            targetUser: {
+                name: targetUser.name,
+                publicID: targetUser.publicID,
+                profileHandle: targetUser.profileHandle,
+                profilePicture: targetUser.profilePicture
+            },
+            isSelf,
+            myTotalGames: myMap.size,
+            theirTotalGames: theirMap.size,
+            totalShared: sharedGames.length,
+            sharedGames
+        });
+    } catch (error) {
+        next(error);
+    }
+};

@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import apiClient from "../../utils/apiClient.js";
-import { FaSyncAlt, FaBars, FaTrophy, FaClock, FaGamepad, FaSearch, FaFilter, FaSortAmountDown, FaSteam, FaXbox, FaPlaystation, FaExclamationTriangle, FaTimes } from "react-icons/fa";
+import { FaSyncAlt, FaBars, FaTrophy, FaClock, FaGamepad, FaSearch, FaFilter, FaSortAmountDown, FaSteam, FaXbox, FaPlaystation, FaExclamationTriangle, FaTimes, FaDice, FaIdCard } from "react-icons/fa";
 import { SiEpicgames } from "react-icons/si";
 
 import Header from "../../components/Header/Header";
@@ -11,6 +11,8 @@ import Footer from "../../components/Footer/Footer";
 import Aside from "../../components/Aside/Aside";
 import Card from "../../components/Card/Card";
 import LoadingScreen from "../../components/LoadingScreen/LoadingScreen";
+import BacklogRouletteModal from "./BacklogRouletteModal";
+import GamerCardModal from "../../components/GamerCard/GamerCardModal";
 import AuthContext from "../../contexts/AuthContext";
 import Fuse from "fuse.js";
 
@@ -33,6 +35,8 @@ function LibraryPage() {
   const [sortBy, setSortBy] = useState("progress");
   const [filterPlatform, setFilterPlatform] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [rouletteOpen, setRouletteOpen] = useState(false);
+  const [gamerCardOpen, setGamerCardOpen] = useState(false);
 
   const {
     data: ownedGames,
@@ -127,6 +131,8 @@ function LibraryPage() {
         existing.allOwners = [...existing.allOwners, ...ownersList.map(o => ({ ...o, platform: g.platform }))];
         existing.allPlatforms = Array.from(new Set([...existing.allPlatforms, g.platform]));
         existing.maxProgress = Math.max(existing.maxProgress, g.maxProgress || 0);
+        existing.currentGamerscore = Math.max(existing.currentGamerscore || 0, ...ownersList.map(o => o.currentGamerscore || 0), g.currentGamerscore || 0);
+        existing.maxGamerscore = Math.max(existing.maxGamerscore || 0, ...ownersList.map(o => o.maxGamerscore || 0), g.maxGamerscore || 0);
         // Sum hours (could be refined)
         existing.totalHoursNum += parseTime(g.totalHours);
       } else {
@@ -134,6 +140,8 @@ function LibraryPage() {
           ...g,
           allOwners: ownersList.map(o => ({ ...o, platform: g.platform })),
           allPlatforms: [g.platform],
+          currentGamerscore: Math.max(0, ...ownersList.map(o => o.currentGamerscore || 0), g.currentGamerscore || 0),
+          maxGamerscore: Math.max(0, ...ownersList.map(o => o.maxGamerscore || 0), g.maxGamerscore || 0),
           totalHoursNum: parseTime(g.totalHours || "0h 0m 0s")
         });
       }
@@ -340,8 +348,27 @@ function LibraryPage() {
                   </div>
 
                   <button
+                    onClick={() => setGamerCardOpen(true)}
+                    title="Export Shareable Gamer Card"
+                    className="h-12 px-4 flex items-center gap-2 rounded-2xl bg-midnight-800/80 hover:bg-midnight-700 text-white font-black text-xs uppercase tracking-wider border border-white/10 shadow-lg active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                  >
+                    <FaIdCard size={15} />
+                    <span className="hidden sm:inline">Gamer Card</span>
+                  </button>
+
+                  <button
+                    onClick={() => setRouletteOpen(true)}
+                    title="What Should I Play Next? (Backlog Roulette)"
+                    className="h-12 px-4 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-accent to-purple-600 text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-accent/20 hover:opacity-90 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
+                  >
+                    <FaDice size={17} />
+                    <span className="hidden sm:inline">Surprise Me</span>
+                  </button>
+
+                  <button
                     onClick={() => refreshLibrary()}
                     disabled={refreshing}
+                    title="Refresh Library"
                     className="h-12 w-12 flex items-center justify-center rounded-2xl bg-accent text-white shadow-lg shadow-accent/20 hover:bg-accent-hover active:scale-95 transition-all disabled:opacity-50"
                   >
                     <FaSyncAlt className={refreshing ? "animate-spin" : ""} />
@@ -398,6 +425,43 @@ function LibraryPage() {
             </div>
           </div>
         </main>
+
+        {/* Backlog Roulette Modal */}
+        <BacklogRouletteModal
+          isOpen={rouletteOpen}
+          onClose={() => setRouletteOpen(false)}
+          games={filteredAndSortedGames}
+        />
+
+        {/* Shareable Gamer Card Modal */}
+        <GamerCardModal
+          isOpen={gamerCardOpen}
+          onClose={() => setGamerCardOpen(false)}
+          profileData={{
+            name: user?.name || "Player",
+            publicID: user?.profileHandle || user?.publicID || "me",
+            profilePicture: user?.profilePicture,
+            bio: user?.bio,
+            totalGames: stats.count,
+            totalHours: parseInt(stats.hours) || 0,
+            completionRate: stats.avgProgress,
+            friendsCount: user?.friendsCount || 0,
+            completedGames: filteredAndSortedGames.filter(g => (g.maxProgress || 0) === 100).length,
+            likesCount: user?.likesCount || 0,
+            masterpieceGame: user?.masterpieceGame,
+            topGames: [...filteredAndSortedGames]
+              .sort((a, b) => (b.totalHoursNum || 0) - (a.totalHoursNum || 0))
+              .slice(0, 3)
+              .map(g => ({
+                gameName: g.gameName,
+                coverImage: g.coverImage,
+                hoursPlayed: Math.floor((g.totalHoursNum || 0) / 3600),
+                platform: g.allPlatforms?.[0] || g.platform
+              })),
+            signupDate: user?.signupDate
+          }}
+          ownedGames={ownedGames}
+        />
       </div>
       <Footer />
     </div>

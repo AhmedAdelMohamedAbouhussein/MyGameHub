@@ -1,15 +1,31 @@
 import dotenv from 'dotenv';
 dotenv.config(); // load env variables once
 
+const nodeEnv = process.env.NODE_ENV;
+const isProduction = nodeEnv === 'production';
+
+// In development or when NODE_ENV !== 'production', prefer LOCAL URLs if provided
+const appBackendUrl = (!isProduction && process.env.LOCAL_APP_BACKEND_URL)
+    ? process.env.LOCAL_APP_BACKEND_URL
+    : (process.env.APP_BACKEND_URL || process.env.LOCAL_APP_BACKEND_URL);
+
+const appFrontendUrl = (!isProduction && process.env.LOCAL_APP_FRONTEND_URL)
+    ? process.env.LOCAL_APP_FRONTEND_URL
+    : (process.env.APP_FRONTEND_URL || process.env.LOCAL_APP_FRONTEND_URL);
+
 export default
     {
-        frontendUrl: process.env.APP_FRONTEND_URL,
-        nodeEnv: process.env.NODE_ENV,
+        frontendUrl: appFrontendUrl,
+        nodeEnv: nodeEnv,
         sessionSecret: process.env.SESSION_SECRET,
         port: process.env.PORT,
-        appUrl: process.env.APP_BACKEND_URL,
-        mongoUri: process.env.MONGO_ATLAS_URL || process.env.LOCAL_MONGO_URL,
-        xboxRedirectURL: process.env.APP_BACKEND_URL + process.env.XBOX_REDIRECT_URI,
+        appUrl: appBackendUrl,
+        localAppBackendUrl: process.env.LOCAL_APP_BACKEND_URL,
+        localAppFrontendUrl: process.env.LOCAL_APP_FRONTEND_URL,
+        mongoUri: isProduction
+            ? (process.env.MONGO_ATLAS_URL || process.env.LOCAL_MONGO_URL)
+            : (process.env.LOCAL_MONGO_URL || process.env.MONGO_ATLAS_URL),
+        xboxRedirectURL: (appBackendUrl || '') + (process.env.XBOX_REDIRECT_URI || ''),
         personalEmail: process.env.PERSONAL_EMAIL,
         logSalt: process.env.LOG_SALT,
 
@@ -70,6 +86,6 @@ export default
         {
             clientId: process.env.EPIC_CLIENT_ID,
             clientSecret: process.env.EPIC_CLIENT_SECRET,
-            REDIRECT_URI: process.env.APP_BACKEND_URL + process.env.EPIC_REDIRECT_URI,
+            REDIRECT_URI: (appBackendUrl || '') + (process.env.EPIC_REDIRECT_URI || ''),
         }
     };

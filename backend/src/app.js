@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import axios from 'axios';
 
 import corsOptions from './config/cors.js';
 import sessionMiddleware from './config/session.js';
@@ -60,6 +61,40 @@ app.use(sessionMiddleware);
 // Expose endpoint for frontend to get the token
 app.get('/api/csrf-token', (req, res) => {
     res.json({ token: generateToken(req) });
+});
+
+// Proxy external game cover images with CORS headers for canvas/card exports
+app.get('/api/proxy-image', async (req, res) => {
+    const { url } = req.query;
+    if (!url || typeof url !== 'string') {
+        return res.status(400).send('URL is required');
+    }
+
+    try {
+        const parsed = new URL(url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+            return res.status(400).send('Invalid protocol');
+        }
+    } catch {
+        return res.status(400).send('Invalid URL');
+    }
+
+    try {
+        const imageRes = await axios.get(url, {
+            responseType: 'arraybuffer',
+            timeout: 10000,
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            }
+        });
+
+        res.set('Access-Control-Allow-Origin', '*');
+        res.set('Content-Type', imageRes.headers['content-type'] || 'image/jpeg');
+        res.set('Cache-Control', 'public, max-age=604800');
+        return res.send(imageRes.data);
+    } catch (err) {
+        return res.status(502).send('Failed to fetch image');
+    }
 });
 // Apply CSRF protection to all subsequent routes
 app.use(csrfSynchronisedProtection);

@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { FaGamepad, FaEnvelope, FaYoutube, FaCheck } from "react-icons/fa";
 
 function Footer() {
     const currentYear = new Date().getFullYear();
     const [copied, setCopied] = useState(false);
-    const email = "ahmedadelabouhussein333@gmail.com";
+    const email = "support@my-gamehub.com";
 
     const handleEmailClick = (e) => {
         // Copy to clipboard
@@ -30,6 +31,16 @@ function Footer() {
                         <p className="text-[10px] font-bold text-text-muted uppercase tracking-widest">
                             &copy; {currentYear} All Rights Reserved
                         </p>
+                        {/* Legal Links */}
+                        <div className="flex items-center gap-3 mt-1">
+                            <Link to="/privacy" className="text-[10px] font-bold text-text-muted hover:text-accent uppercase tracking-widest transition-colors">
+                                Privacy Policy
+                            </Link>
+                            <span className="text-white/20 text-xs">·</span>
+                            <Link to="/terms" className="text-[10px] font-bold text-text-muted hover:text-accent uppercase tracking-widest transition-colors">
+                                Terms of Service
+                            </Link>
+                        </div>
                     </div>
 
                     {/* Developer & API Credits */}

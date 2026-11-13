@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import apiClient from "../../utils/apiClient.js";
@@ -9,9 +9,11 @@ import Footer from "../../components/Footer/Footer";
 import AuthContext from "../../contexts/AuthContext";
 import LoadingScreen from "../../components/LoadingScreen/LoadingScreen";
 
-import { FaArrowLeft, FaHeart, FaRegHeart, FaUserPlus, FaUserMinus, FaCheck, FaClock, FaGamepad, FaUsers, FaTrophy, FaAward } from "react-icons/fa";
+import { FaArrowLeft, FaHeart, FaRegHeart, FaUserPlus, FaUserMinus, FaCheck, FaClock, FaGamepad, FaUsers, FaTrophy, FaAward, FaUserFriends, FaIdCard, FaLink, FaCopy, FaEdit } from "react-icons/fa";
 import BackButton from "../../components/BackButton/BackButton";
 import SEO from "../../components/SEO/SEO.jsx";
+import CompareLibrariesModal from "./CompareLibrariesModal";
+import GamerCardModal from "../../components/GamerCard/GamerCardModal";
 
 function ViewProfilePage() {
     const { publicID } = useParams();
@@ -19,6 +21,31 @@ function ViewProfilePage() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [isPlayerDismissed, setIsPlayerDismissed] = useState(false);
+    const [showCompareModal, setShowCompareModal] = useState(false);
+    const [showGamerCard, setShowGamerCard] = useState(false);
+    const [isLinkCopied, setIsLinkCopied] = useState(false);
+
+    const handleCopyProfileLink = async () => {
+        const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(publicID)}`;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(profileUrl);
+            } else {
+                const textarea = document.createElement("textarea");
+                textarea.value = profileUrl;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textarea);
+            }
+            setIsLinkCopied(true);
+            toast.success("Profile link copied to clipboard!");
+            setTimeout(() => setIsLinkCopied(false), 2500);
+        } catch (err) {
+            console.error("Failed to copy profile link:", err);
+            toast.error("Could not copy link to clipboard");
+        }
+    };
 
     const { data, isLoading, isError } = useQuery({
         queryKey: ["profile", publicID],
@@ -229,7 +256,17 @@ function ViewProfilePage() {
                                 </h1>
                                 {/* Show @handle only if: friend requests allowed, already friends, or viewing own profile */}
                                 {(allowPublicFriendRequests || friendshipStatus === "accepted" || data.publicID === currentUser?.publicID) && (
-                                    <p className="text-accent font-bold mt-1 tracking-widest text-sm uppercase">@{publicID}</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <p className="text-accent font-bold tracking-widest text-sm uppercase">@{publicID}</p>
+                                        <button
+                                            onClick={handleCopyProfileLink}
+                                            title="Copy profile link"
+                                            className="p-1 px-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-text-muted hover:text-white transition-all text-xs flex items-center gap-1 cursor-pointer"
+                                        >
+                                            {isLinkCopied ? <FaCheck size={10} className="text-emerald-400" /> : <FaCopy size={10} />}
+                                            <span className="text-[10px] uppercase font-bold">{isLinkCopied ? "Copied" : "Copy"}</span>
+                                        </button>
+                                    </div>
                                 )}
                             </div>
 
@@ -237,15 +274,50 @@ function ViewProfilePage() {
                                 {bio || "No bio yet. This gamer is a mystery!"}
                             </p>
 
-                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2">
+                            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-2">
                                 <button
-                                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-300 font-bold shadow-lg ${isLiked ? 'bg-pink-500/20 text-pink-400 border border-pink-500/30' : 'bg-midnight-700/80 text-white hover:bg-midnight-600 border border-white/10'}`}
+                                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-300 font-bold shadow-lg cursor-pointer ${isLiked ? 'bg-pink-500/20 text-pink-400 border border-pink-500/30' : 'bg-midnight-700/80 text-white hover:bg-midnight-600 border border-white/10'}`}
                                     onClick={handleLike}
                                 >
                                     {isLiked ? <FaHeart className="animate-pulse" /> : <FaRegHeart />}
                                     <span>{likesCount} Likes</span>
                                 </button>
                                 {renderFriendButton()}
+                                <button
+                                    onClick={() => setShowGamerCard(true)}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold shadow-lg bg-midnight-700/80 text-white hover:bg-midnight-600 border border-white/10 transition-all duration-300 cursor-pointer"
+                                    title="Export Gamer Card for Discord & Twitter"
+                                >
+                                    <FaIdCard />
+                                    <span>Gamer Card</span>
+                                </button>
+                                <button
+                                    onClick={handleCopyProfileLink}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold shadow-lg bg-midnight-700/80 text-white hover:bg-midnight-600 border border-white/10 transition-all duration-300 cursor-pointer active:scale-95"
+                                    title="Copy profile link to share"
+                                >
+                                    {isLinkCopied ? <FaCheck className="text-emerald-400" /> : <FaLink className="text-accent" />}
+                                    <span>{isLinkCopied ? "Link Copied!" : "Share Profile"}</span>
+                                </button>
+                                {currentUser && data.publicID === currentUser.publicID && (
+                                    <Link
+                                        to="/manage-profile"
+                                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold shadow-lg bg-accent/20 text-accent hover:bg-accent hover:text-white border border-accent/40 transition-all duration-300 cursor-pointer active:scale-95"
+                                        title="Edit your showcase, bio & masterpiece"
+                                    >
+                                        <FaEdit />
+                                        <span>Edit Profile</span>
+                                    </Link>
+                                )}
+                                {currentUser && data.publicID !== currentUser.publicID && (
+                                    <button
+                                        onClick={() => setShowCompareModal(true)}
+                                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold shadow-lg bg-accent/15 text-accent hover:bg-accent hover:text-white border border-accent/30 transition-all duration-300 cursor-pointer"
+                                    >
+                                        <FaUserFriends />
+                                        <span>Compare Games</span>
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -453,6 +525,23 @@ function ViewProfilePage() {
                         </div>
                     )}
                 </main>
+
+                {/* Co-op / Shared Games Comparison Modal */}
+                <CompareLibrariesModal
+                    isOpen={showCompareModal}
+                    onClose={() => setShowCompareModal(false)}
+                    targetHandle={publicID}
+                    targetUser={data}
+                    currentUser={currentUser}
+                />
+
+                {/* Shareable Gamer Card Modal */}
+                <GamerCardModal
+                    isOpen={showGamerCard}
+                    onClose={() => setShowGamerCard(false)}
+                    profileData={data}
+                />
+
                 <Footer />
             </div>
 

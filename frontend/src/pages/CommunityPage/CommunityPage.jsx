@@ -8,7 +8,7 @@ import Footer from "../../components/Footer/Footer";
 import LoadingScreen from "../../components/LoadingScreen/LoadingScreen";
 import AuthContext from "../../contexts/AuthContext.jsx";
 
-import { FaSearch, FaGlobe, FaGamepad, FaHeart, FaBars, FaArrowRight } from "react-icons/fa";
+import { FaSearch, FaGlobe, FaGamepad, FaHeart, FaBars, FaArrowRight, FaUser, FaEdit } from "react-icons/fa";
 import BackButton from "../../components/BackButton/BackButton";
 import SEO from "../../components/SEO/SEO.jsx";
 
@@ -51,8 +51,31 @@ function CommunityPage() {
                 <main className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-8 lg:p-12 relative z-10">
                     <div className="max-w-7xl mx-auto">
 
-                        <div className="flex items-center mb-4">
+                        <div className="flex items-center justify-between gap-3 mb-6">
                             <BackButton variant="relative" />
+
+                            {user && (
+                                <div className="flex items-center gap-2">
+                                    <Link
+                                        to={`/profile/${encodeURIComponent(user.profileHandle || user.publicID)}`}
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-midnight-800/80 hover:bg-midnight-700 text-xs font-bold text-white border border-white/10 transition-all hover:border-accent/40 shadow-md active:scale-95"
+                                        title="View your public profile"
+                                    >
+                                        <FaUser size={11} className="text-accent" />
+                                        <span>My Profile</span>
+                                    </Link>
+
+                                    <Link
+                                        to="/manage-profile"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-midnight-800/80 hover:bg-midnight-700 text-xs font-bold text-white border border-white/10 transition-all hover:border-accent/40 shadow-md active:scale-95"
+                                        title="Edit your showcase, masterpiece & bio"
+                                    >
+                                        <FaEdit size={11} className="text-text-muted" />
+                                        <span className="hidden sm:inline">Edit Profile</span>
+                                        <span className="sm:hidden">Edit</span>
+                                    </Link>
+                                </div>
+                            )}
                         </div>
 
                         <div className="mb-10 text-center">

@@ -8,7 +8,7 @@ import Footer from "../../components/Footer/Footer";
 import LoadingScreen from "../../components/LoadingScreen/LoadingScreen";
 
 import AuthContext from "../../contexts/AuthContext.jsx";
-import { FaUser, FaLock, FaExclamationTriangle, FaLink, FaSteam, FaXbox, FaGamepad, FaTrashAlt, FaPlus } from "react-icons/fa";
+import { FaUser, FaLock, FaExclamationTriangle, FaLink, FaSteam, FaXbox, FaGamepad, FaTrashAlt, FaPlus, FaEye, FaEdit } from "react-icons/fa";
 import { SiEpicgames, SiPlaystation } from 'react-icons/si';
 
 function SettingsPage() {
@@ -86,9 +86,9 @@ function SettingsPage() {
 
     const menuItems = [
         { key: "profile", label: "Profile", icon: FaUser },
-        { key: "account", label: "Account", icon: FaLock },
         { key: "connections", label: "Connections", icon: FaLink },
-        { key: "danger", label: "Danger Zone", icon: FaExclamationTriangle },
+        { key: "account", label: "Password", icon: FaLock },
+        { key: "danger", label: "Delete Account", icon: FaTrashAlt },
     ];
 
     const renderContent = () => {
@@ -102,17 +102,29 @@ function SettingsPage() {
                         </div>
 
                         <section className="space-y-4">
-                            <div className="flex items-center justify-between max-w-md bg-midnight-800/50 p-4 rounded-2xl border border-white/5">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 max-w-lg bg-midnight-800/50 p-5 rounded-2xl border border-white/5 shadow-md">
                                 <div>
                                     <h3 className="text-sm font-bold text-white mb-1">Public Profile Customization</h3>
-                                    <p className="text-[10px] text-text-muted">Manage your profile picture, bio, and favorite games.</p>
+                                    <p className="text-xs text-text-muted">Manage your profile picture, bio, showcase, and favorite games.</p>
                                 </div>
-                                <button
-                                    onClick={() => navigate('/manage-profile')}
-                                    className="btn-primary text-xs px-4"
-                                >
-                                    Manage
-                                </button>
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                    <button
+                                        onClick={() => navigate(`/profile/${encodeURIComponent(user?.profileHandle || user?.publicID || '')}`)}
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-midnight-700/80 hover:bg-midnight-600 text-xs font-bold text-white border border-white/10 transition-all hover:border-accent/40 shadow-sm active:scale-95 cursor-pointer"
+                                        title="View how your profile appears to others"
+                                    >
+                                        <FaEye size={12} className="text-accent" />
+                                        <span>View Profile</span>
+                                    </button>
+                                    <button
+                                        onClick={() => navigate('/manage-profile')}
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-xs font-bold text-white transition-all shadow-md shadow-accent/20 active:scale-95 cursor-pointer"
+                                        title="Edit your bio, avatar, and featured games"
+                                    >
+                                        <FaEdit size={12} />
+                                        <span>Edit Profile</span>
+                                    </button>
+                                </div>
                             </div>
                         </section>
                     </div>
@@ -122,8 +134,8 @@ function SettingsPage() {
                 return (
                     <div className="space-y-8 animate-in fade-in duration-500">
                         <div>
-                            <h2 className="text-xl font-bold text-text-primary mb-1">Account Settings</h2>
-                            <p className="text-sm text-text-muted">Manage your security credentials</p>
+                            <h2 className="text-xl font-bold text-text-primary mb-1">Change Password</h2>
+                            <p className="text-sm text-text-muted">Update your security credentials and password</p>
                         </div>
                         <section className="space-y-3">
                             <h3 className="text-sm font-semibold text-text-secondary uppercase tracking-wider">Password</h3>
@@ -213,7 +225,7 @@ function SettingsPage() {
                 return (
                     <div className="space-y-6 animate-in fade-in duration-500">
                         <div>
-                            <h2 className="text-xl font-bold text-danger mb-1">Danger Zone</h2>
+                            <h2 className="text-xl font-bold text-danger mb-1">Delete Area</h2>
                             <p className="text-sm text-text-muted">These actions affect your account permanently. Both require email verification.</p>
                         </div>
 
