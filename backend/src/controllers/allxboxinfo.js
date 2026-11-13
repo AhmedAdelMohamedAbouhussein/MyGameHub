@@ -4,11 +4,12 @@ import http from "http";
 import https from "https";
 
 import config from "../config/env.js";
+import redisClient from "../config/redis.js";
 import { uploadImageFromUrl } from "../utils/imageUpload.js";
 import logger from "../utils/logger.js";
 import { hashId } from "../utils/logSanitize.js";
 
-const RAWG_API_KEY = config.RAWG_API_KEY;
+const RAWG_API_KEY = config.rawg?.apiKey
 
 // Concurrency limits
 const ACHIEVEMENT_CONCURRENCY = 10;
@@ -138,18 +139,25 @@ export async function getXboxOwnedGames(xuid, userHash, xstsToken) {
 
         if (!res.data?.titles) return [];
 
-        return res.data.titles.map(game => ({
-            gameName: game.name,
-            gameId: game.titleId,
-            platform: "xbox",
-            lastPlayed: game.lastUnlock ? new Date(game.lastUnlock) : null,
-            coverImage: null,
-            hoursPlayed: null,
-            achievements: [],
-            progress: null,
-            currentGamerscore: game.currentGamerscore || 0,
-            maxGamerscore: game.maxGamerscore || 0,
-        }));
+        return res.data.titles.map(game => {
+            const nativeImage = game.displayImage
+                || (game.mediaAssets?.find(m => m.type === "Icon" || m.type === "BoxArt")?.url)
+                || (game.images?.find(i => i.type === "BoxArt" || i.type === "Icon")?.url)
+                || null;
+
+            return {
+                gameName: game.name,
+                gameId: game.titleId,
+                platform: "xbox",
+                lastPlayed: game.lastUnlock ? new Date(game.lastUnlock) : null,
+                coverImage: nativeImage,
+                hoursPlayed: null,
+                achievements: [],
+                progress: null,
+                currentGamerscore: game.currentGamerscore || 0,
+                maxGamerscore: game.maxGamerscore || 0,
+            };
+        });
 
     } catch (err) {
         logger.warn({ xuid: hashId(xuid), err }, 'Xbox owned games fetch failed');
@@ -201,9 +209,21 @@ const RAWG_CONCURRENCY = 10;
 const rawgLimit = pLimit(RAWG_CONCURRENCY);
 
 /**
- * Fetch game cover from RAWG API
+ * Fetch game cover from RAWG API (with Redis caching)
  */
 async function getRawgGameCover(gameName, platformSlug = null) {
+    if (!gameName || !RAWG_API_KEY) return null;
+    const cacheKey = `game:cover:${gameName.toLowerCase().trim()}`;
+
+    try {
+        if (redisClient?.isReady) {
+            const cached = await redisClient.get(cacheKey);
+            if (cached) return cached;
+        }
+    } catch (e) {
+        // Cache miss / error — proceed to fetch
+    }
+
     try {
         const res = await axiosClient.get(`https://api.rawg.io/api/games`, {
             params: {
@@ -224,10 +244,18 @@ async function getRawgGameCover(gameName, platformSlug = null) {
             return nameMatch && platformMatch;
         }) || res.data.results[0]; // fallback to first if no exact match
 
-        return match.background_image || null;
+        const coverUrl = match?.background_image || null;
+        if (coverUrl && redisClient?.isReady) {
+            try {
+                await redisClient.set(cacheKey, coverUrl, { EX: 60 * 60 * 24 * 7 }); // Cache 7 days
+            } catch (e) {
+                // Ignore cache write error
+            }
+        }
+        return coverUrl;
 
     } catch (err) {
-        logger.warn({ gameName, err }, 'RAWG image fetch failed');
+        logger.warn({ gameName, err: err.message }, 'RAWG image fetch failed');
         return null;
     }
 }
@@ -252,13 +280,14 @@ export async function enrichOwnedGamesWithAchievements(xuid, games, userHash, xs
                         ? Number(((completed / achievements.length) * 100).toFixed(2))
                         : 0;
 
-                    // Get RAWG cover image (rate-limited)
-                    const coverImage = await rawgLimit(() => getRawgGameCover(game.gameName));
+                    // Get RAWG cover image with fallback to Xbox native image
+                    const rawgCover = await rawgLimit(() => getRawgGameCover(game.gameName));
+                    const coverImage = rawgCover || game.coverImage || null;
 
                     return { ...game, achievements, progress, coverImage };
                 } catch (gameErr) {
                     logger.warn({ gameId: game.gameId, gameName: game.gameName, err: gameErr.message }, 'Xbox game enrichment failed, skipping achievements');
-                    return { ...game, achievements: [], progress: 0, coverImage: null };
+                    return { ...game, achievements: [], progress: 0, coverImage: game.coverImage || null };
                 }
             })
         )

@@ -10,10 +10,18 @@ function Card(props) {
     const platforms = props.platforms || [props.platform];
     const owners = props.owners || [];
     const title = props.title;
-    const image = props.image?.trim() !== "" && props.image?.trim() !== null
-        ? props.image : "https://static.vecteezy.com/system/resources/previews/008/255/804/non_2x/page-not-found-error-404-system-updates-uploading-computing-operation-installation-programs-system-maintenance-gross-sprayed-page-not-found-error-404-isolated-on-white-background-vector.jpg";
     const progress = props.progress || 0;
     const totalHoursNum = props.totalHoursNum || 0;
+
+    const initialValid = typeof props.image === 'string' && props.image.trim().length > 0;
+    const [imgSrc, setImgSrc] = useState(initialValid ? props.image.trim() : null);
+    const [imgFailed, setImgFailed] = useState(!initialValid);
+
+    useEffect(() => {
+        const valid = typeof props.image === 'string' && props.image.trim().length > 0;
+        setImgSrc(valid ? props.image.trim() : null);
+        setImgFailed(!valid);
+    }, [props.image]);
 
     const navigate = useNavigate();
     const cardRef = useRef(null);
@@ -76,13 +84,25 @@ function Card(props) {
             {isVisible ? (
                 <>
                     {/* Landscape Image Container */}
-                    <div className="relative aspect-video overflow-hidden flex-shrink-0">
-                        <img
-                            src={image}
-                            alt={title + " cover"}
-                            loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
+                    <div className="relative aspect-video overflow-hidden flex-shrink-0 bg-midnight-800">
+                        {!imgFailed && imgSrc ? (
+                            <img
+                                src={imgSrc}
+                                alt={title + " cover"}
+                                loading="lazy"
+                                onError={() => setImgFailed(true)}
+                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            />
+                        ) : (
+                            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-midnight-700 via-midnight-800 to-midnight-900 text-text-muted p-4 select-none">
+                                <div className="p-3 rounded-2xl bg-white/5 border border-white/5 text-accent mb-2">
+                                    {getPlatformIcon(primaryPlatform, 24)}
+                                </div>
+                                <span className="text-[11px] font-bold text-text-secondary text-center line-clamp-1 max-w-[85%] uppercase tracking-wider">
+                                    {title}
+                                </span>
+                            </div>
+                        )}
 
                         {/* Overlay Gradient */}
                         <div className="absolute inset-0 bg-gradient-to-t from-midnight-900/90 via-midnight-900/20 to-transparent opacity-60 group-hover:opacity-100 transition-opacity" />

@@ -229,31 +229,61 @@ export const getCommunityUsers = async (req, res, next) => {
             ];
         }
 
-        // Fetch top users sorted by likes
-        const users = await userModel.find(query)
-            .limit(50)
-            .lean();
-
-        // Sort manually by likes array length descending
-        const sorted = users.sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
-
-        // Batch fetch total games count for all users to avoid N+1 queries
-        const userIds = sorted.map(u => u._id);
-        const gamesCounts = await UserGame.aggregate([
-            { $match: { userId: { $in: userIds } } },
-            { $group: { _id: "$userId", count: { $sum: 1 } } }
+        // Fetch top users sorted by likes (descending), then total games (descending)
+        const users = await userModel.aggregate([
+            { $match: query },
+            {
+                $lookup: {
+                    from: "usergames",
+                    let: { uId: "$_id" },
+                    pipeline: [
+                        { $match: { $expr: { $eq: ["$userId", "$$uId"] } } },
+                        { $count: "count" }
+                    ],
+                    as: "gameCount"
+                }
+            },
+            {
+                $addFields: {
+                    likesCount: { $size: { $ifNull: ["$likes", []] } },
+                    totalGames: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$gameCount.count", 0] },
+                            0
+                        ]
+                    }
+                }
+            },
+            {
+                $sort: {
+                    likesCount: -1,
+                    totalGames: -1,
+                    _id: 1
+                }
+            },
+            { $limit: 50 },
+            {
+                $project: {
+                    profileHandle: 1,
+                    name: 1,
+                    publicID: 1,
+                    profilePicture: 1,
+                    bio: 1,
+                    allowPublicFriendRequests: 1,
+                    likesCount: 1,
+                    totalGames: 1
+                }
+            }
         ]);
 
-        const countsMap = new Map(gamesCounts.map(g => [g._id.toString(), g.count]));
-
-        const formatted = sorted.map(u => {
+        const formatted = users.map(u => {
             const entry = {
                 profileHandle: u.profileHandle,
                 name: u.name,
                 profilePicture: u.profilePicture,
-                likesCount: u.likes?.length || 0,
+                likesCount: u.likesCount || 0,
                 bio: u.bio,
-                totalGames: countsMap.get(u._id.toString()) || 0,
+                totalGames: u.totalGames || 0,
                 allowPublicFriendRequests: u.allowPublicFriendRequests !== false
             };
 
