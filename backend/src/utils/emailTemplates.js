@@ -115,8 +115,11 @@ export const generateConsolidatedPriceDropEmail = (userName, gameDrops) => {
         const rows = gd.drops.map(d => {
             const saving = (d.oldPrice - d.newPrice).toFixed(2);
             const pct    = Math.round((1 - d.newPrice / d.oldPrice) * 100);
+            const historyLowBadge = d.isHistoryLow
+                ? `<span style="background:#8B5CF625;color:#A78BFA;border-radius:4px;padding:2px 6px;margin-left:6px;font-size:10px;font-weight:700;">★ ALL-TIME LOW</span>`
+                : '';
             return `<tr>
-              <td style="padding:8px 12px;font-size:13px;color:#F0F6FC;border-bottom:1px solid #21262D;">${d.storeName}</td>
+              <td style="padding:8px 12px;font-size:13px;color:#F0F6FC;border-bottom:1px solid #21262D;">${d.storeName}${historyLowBadge}</td>
               <td style="padding:8px 12px;font-size:13px;color:#8B949E;text-decoration:line-through;border-bottom:1px solid #21262D;">$${Number(d.oldPrice).toFixed(2)}</td>
               <td style="padding:8px 12px;font-size:13px;color:#10B981;font-weight:700;border-bottom:1px solid #21262D;">$${Number(d.newPrice).toFixed(2)}</td>
               <td style="padding:8px 12px;font-size:12px;border-bottom:1px solid #21262D;">

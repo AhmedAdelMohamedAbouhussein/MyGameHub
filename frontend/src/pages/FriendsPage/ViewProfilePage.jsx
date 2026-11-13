@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ function ViewProfilePage() {
     const { user: currentUser } = useContext(AuthContext);
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const [isPlayerDismissed, setIsPlayerDismissed] = useState(false);
 
     const { data, isLoading, isError } = useQuery({
         queryKey: ["profile", publicID],
@@ -78,6 +79,11 @@ function ViewProfilePage() {
         friendshipStatus, allowPublicFriendRequests, profileBackground,
         themeSongId, masterpieceGame, signupDate
     } = data;
+
+    const hasValidThemeSong = typeof themeSongId === 'string' &&
+        themeSongId.trim() !== '' &&
+        themeSongId !== 'null' &&
+        themeSongId !== 'undefined';
 
     const handleLike = () => {
         if (!currentUser) {
@@ -451,11 +457,19 @@ function ViewProfilePage() {
             </div>
 
             {/* Spotify Theme Song Player */}
-            {themeSongId && (
+            {hasValidThemeSong && !isPlayerDismissed && (
                 <div className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0 z-50 w-[calc(100%-2rem)] max-w-[350px] sm:w-[350px] animate-slide-up">
-                    <div className="bg-midnight-900/80 backdrop-blur-3xl border border-white/10 rounded-[1.2rem] overflow-hidden shadow-2xl shadow-black/60 group">
+                    <div className="relative bg-midnight-900/80 backdrop-blur-3xl border border-white/10 rounded-[1.2rem] overflow-hidden shadow-2xl shadow-black/60 group">
+                        <button
+                            onClick={() => setIsPlayerDismissed(true)}
+                            className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-black/60 hover:bg-black text-white/70 hover:text-white flex items-center justify-center text-xs transition-colors"
+                            title="Close Player"
+                            aria-label="Close Spotify Player"
+                        >
+                            ✕
+                        </button>
                         <iframe
-                            src={`https://open.spotify.com/embed/track/${themeSongId}?utm_source=generator&theme=0`}
+                            src={`https://open.spotify.com/embed/track/${encodeURIComponent(themeSongId.trim())}?utm_source=generator&theme=0`}
                             width="100%"
                             height="80"
                             frameBorder="0"

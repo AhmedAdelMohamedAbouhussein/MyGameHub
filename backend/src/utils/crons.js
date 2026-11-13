@@ -94,7 +94,10 @@ export const startWishlistCron = () => {
                         params: { key: ITAD_API_KEY, country: "US" }
                     });
                     res.data.forEach(gamePrice => {
-                        priceMap[gamePrice.id] = gamePrice.deals || [];
+                        priceMap[gamePrice.id] = {
+                            deals: gamePrice.deals || [],
+                            historyLow: gamePrice.historyLow || null
+                        };
                     });
                 } catch (err) {
                     logger.error({ 
@@ -127,30 +130,51 @@ export const startWishlistCron = () => {
                 for (const item of items) {
                     if (!item.itadId || !priceMap[item.itadId]) continue;
 
-                    const currentDeals = priceMap[item.itadId];
+                    const liveData = priceMap[item.itadId];
+                    const currentDeals = liveData.deals || [];
+                    const historyLow = liveData.historyLow;
                     const storePriceDrops = [];
                     let itemUpdated = false;
 
-                    // Check each tracked store
-                    item.storePrices.forEach(storeTracking => {
-                        if (item.targetStores?.length > 0 && !item.targetStores.includes(storeTracking.storeName)) return;
+                    if (!Array.isArray(item.storePrices)) {
+                        item.storePrices = [];
+                    }
 
-                        const deal = currentDeals.find(d => d.shop?.name === storeTracking.storeName);
-                        if (!deal) return;
+                    // Process deals for tracked stores (or all available stores if targetStores is empty)
+                    for (const deal of currentDeals) {
+                        const storeName = deal.shop?.name;
+                        if (!storeName) continue;
+                        if (item.targetStores?.length > 0 && !item.targetStores.includes(storeName)) continue;
 
+                        let storeTracking = item.storePrices.find(s => s.storeName === storeName);
                         const currentPrice = deal.price?.amount;
-                        const baseline = storeTracking.lastNotifiedPrice || storeTracking.initialPrice;
+                        const regularPrice = deal.regular?.amount || currentPrice;
 
-                        if (currentPrice && baseline && currentPrice < baseline) {
+                        if (!storeTracking) {
+                            storeTracking = {
+                                storeName,
+                                initialPrice: regularPrice,
+                                lastNotifiedPrice: regularPrice
+                            };
+                            item.storePrices.push(storeTracking);
+                            itemUpdated = true;
+                        }
+
+                        const baseline = storeTracking.lastNotifiedPrice ?? storeTracking.initialPrice ?? regularPrice;
+                        const isHistoryLow = Boolean(historyLow && currentPrice && currentPrice <= (historyLow.price?.amount || 0));
+
+                        // Trigger alert if price dropped below baseline OR if it hit an all-time low (and is below regular price)
+                        if (currentPrice && baseline && (currentPrice < baseline || (isHistoryLow && currentPrice < regularPrice))) {
                             storePriceDrops.push({
-                                storeName: storeTracking.storeName,
+                                storeName,
                                 oldPrice: baseline,
-                                newPrice: currentPrice
+                                newPrice: currentPrice,
+                                isHistoryLow
                             });
                             storeTracking.lastNotifiedPrice = currentPrice;
                             itemUpdated = true;
                         }
-                    });
+                    }
 
                     if (itemUpdated) {
                         await item.save();
@@ -169,11 +193,21 @@ export const startWishlistCron = () => {
                 // If user has ANY price drops — send ONE notification and ONE email
                 if (userPriceDrops.length > 0) {
                     const totalGames = userPriceDrops.length;
-                    
+                    const hasHistoryLow = userPriceDrops.some(g => g.drops.some(d => d.isHistoryLow));
+
                     // 1. Consolidated In-app notification
-                    const message = totalGames === 1 
-                        ? `Price drop alert for ${userPriceDrops[0].gameName}!` 
-                        : `Good news! ${totalGames} games on your wishlist dropped in price.`;
+                    let message;
+                    if (totalGames === 1) {
+                        const drop = userPriceDrops[0];
+                        const bestStoreDrop = drop.drops[0];
+                        message = drop.drops.some(d => d.isHistoryLow)
+                            ? `🔥 All-Time Low: ${drop.gameName} hit its lowest price ever ($${bestStoreDrop.newPrice}) on ${bestStoreDrop.storeName}!`
+                            : `💸 Price Drop: ${drop.gameName} dropped to $${bestStoreDrop.newPrice} on ${bestStoreDrop.storeName}!`;
+                    } else {
+                        message = hasHistoryLow
+                            ? `🔥 Historic Deals! ${totalGames} games on your wishlist hit new low prices.`
+                            : `Good news! ${totalGames} games on your wishlist dropped in price.`;
+                    }
 
                     await Notification.create({
                         recipient: user._id,
@@ -185,12 +219,18 @@ export const startWishlistCron = () => {
 
                     // 2. Consolidated Email notification
                     try {
+                        const emailSubject = totalGames === 1
+                            ? (userPriceDrops[0].drops.some(d => d.isHistoryLow)
+                                ? `🔥 Historical Low: ${userPriceDrops[0].gameName} is at its best price ever!`
+                                : `💸 Price Drop: ${userPriceDrops[0].gameName} is cheaper now!`)
+                            : (hasHistoryLow
+                                ? `🔥 Historic Deals: ${totalGames} games on your wishlist hit all-time lows!`
+                                : `🔥 Deal Alert: ${totalGames} games on your wishlist are on sale!`);
+
                         await sendEmail({
                             from: '"GameHub Deals" <noreply@my-gamehub.com>',
                             to: user.email,
-                            subject: totalGames === 1 
-                                ? `💸 Price Drop: ${userPriceDrops[0].gameName} is cheaper now!` 
-                                : `🔥 Deal Alert: ${totalGames} games on your wishlist are on sale!`,
+                            subject: emailSubject,
                             html: generateConsolidatedPriceDropEmail(user.name, userPriceDrops)
                         });
                         logger.debug({ email: maskEmail(user.email), count: totalGames }, '[Cron] Consolidated price drop email sent');

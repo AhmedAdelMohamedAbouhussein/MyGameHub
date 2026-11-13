@@ -103,8 +103,13 @@ export const toggleWishlist = async (req, res, next) => {
         const priceInfo = await fetchCurrentPrice(gameName, targetStores, itadId);
         const effectiveItadId = itadId || (priceInfo ? priceInfo.itadId : null);
 
-        // Map current deals to storePrices structure
-        const storePrices = (targetStores || []).map(storeName => {
+        // Map current deals to storePrices structure (track available stores if targetStores not explicitly chosen)
+        const availableStores = (priceInfo?.allDeals || []).map(d => d.store).filter(Boolean);
+        const storesToTrack = (targetStores && targetStores.length > 0)
+            ? targetStores
+            : availableStores;
+
+        const storePrices = storesToTrack.map(storeName => {
             const deal = priceInfo?.allDeals?.find(d => d.store === storeName);
             return {
                 storeName,

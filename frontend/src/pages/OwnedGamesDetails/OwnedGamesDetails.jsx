@@ -185,7 +185,7 @@ function OwnedGamesDetails() {
       {/* Immersive Background Layer */}
       <div className="fixed inset-0 z-0 select-none pointer-events-none overflow-hidden">
         <img
-          src={game.coverImage}
+          src={game.coverImage || "/placeholder-game.svg"}
           className="w-full h-full object-cover scale-110 blur-[100px] opacity-[0.25]"
           alt=""
         />
@@ -202,8 +202,13 @@ function OwnedGamesDetails() {
 
             <div className="relative p-6 sm:p-10 flex flex-col md:flex-row gap-10">
               <div className="flex-shrink-0">
-                <div className="relative overflow-hidden rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 group-hover:scale-[1.02] transition-transform duration-700">
-                  <img src={game.coverImage} alt={game.gameName} className="w-full md:w-64 lg:w-80" />
+                <div className="relative overflow-hidden rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 group-hover:scale-[1.02] transition-transform duration-700 bg-midnight-800">
+                  <img
+                    src={game.coverImage || "/placeholder-game.svg"}
+                    alt={game.gameName}
+                    onError={(e) => { e.currentTarget.src = "/placeholder-game.svg"; }}
+                    className="w-full md:w-64 lg:w-80 object-cover aspect-video"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-midnight-900/40 to-transparent" />
                 </div>
               </div>

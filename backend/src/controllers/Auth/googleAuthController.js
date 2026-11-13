@@ -14,7 +14,7 @@ export const googleLogin = async (req, res, next) => {
         const rememberMe = Boolean(req.body.rememberMe);
 
         const ONE_DAY = 1000 * 60 * 60 * 24;
-        const SEVEN_DAYS = ONE_DAY * 7;
+        const THIRTY_DAYS = ONE_DAY * 30; // 30 days for Remember Me
 
         const oAuth2Client = new OAuth2Client(CI, CS, 'postmessage');
         const { tokens } = await oAuth2Client.getToken(req.body.code); // exchange code for tokens
@@ -36,7 +36,7 @@ export const googleLogin = async (req, res, next) => {
         if (user) {
             req.session.userId = user._id.toString();
 
-            req.session.cookie.maxAge = rememberMe ? SEVEN_DAYS : ONE_DAY;
+            req.session.cookie.maxAge = rememberMe ? THIRTY_DAYS : ONE_DAY;
 
             return req.session.save(err => {
                 if (err) {

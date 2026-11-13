@@ -43,7 +43,7 @@ export const getPublicProfile = async (req, res, next) => {
             profileVisibility: targetUser.profileVisibility,
             allowPublicFriendRequests: targetUser.allowPublicFriendRequests !== false, // default true
             profileBackground: targetUser.profileBackground || null,
-            themeSongId: targetUser.themeSongId || null,
+            themeSongId: (targetUser.themeSongId && targetUser.themeSongId !== "null" && targetUser.themeSongId !== "undefined" && targetUser.themeSongId.trim() !== "") ? targetUser.themeSongId.trim() : null,
             masterpieceGame: targetUser.masterpieceGame || null,
             signupDate: targetUser.signupDate,
             isLiked: targetUser.likes?.includes(currentUserPublicID),

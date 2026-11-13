@@ -114,7 +114,7 @@ export async function getUserAchievements(steamId, games) {
  */
 export async function getUserFriendList(steamId, existingFriends = []) {
     try {
-        const friendListRes = await axiosClient.get("http://api.steampowered.com/ISteamUser/GetFriendList/v0001/", {
+        const friendListRes = await axiosClient.get("https://api.steampowered.com/ISteamUser/GetFriendList/v0001/", {
             params: { key: STEAM_API_KEY, steamid: steamId, relationship: "friend" },
         });
 
@@ -131,7 +131,7 @@ export async function getUserFriendList(steamId, existingFriends = []) {
 
         const summaryTasks = chunks.map((chunk) =>
             friendsLimit(async () => {
-                const res = await axiosClient.get("http://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/", {
+                const res = await axiosClient.get("https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/", {
                     params: { key: STEAM_API_KEY, steamids: chunk.join(",") },
                 });
                 return res.data?.response?.players || [];

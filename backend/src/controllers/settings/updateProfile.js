@@ -16,7 +16,13 @@ export const updateProfile = async (req, res, next) => {
             updateData.profileVisibility = ["public", "private"].includes(visibility) ? visibility : "public";
         }
         if (allowPublicFriendRequests !== undefined) updateData.allowPublicFriendRequests = !!allowPublicFriendRequests;
-        if (themeSongId !== undefined) updateData.themeSongId = String(themeSongId).trim().substring(0, 50);
+        if (themeSongId !== undefined) {
+            if (!themeSongId || themeSongId === "null" || themeSongId === "undefined" || String(themeSongId).trim() === "") {
+                updateData.themeSongId = null;
+            } else {
+                updateData.themeSongId = String(themeSongId).trim().substring(0, 50);
+            }
+        }
 
         if (masterpieceGame !== undefined) {
             if (masterpieceGame === null) {

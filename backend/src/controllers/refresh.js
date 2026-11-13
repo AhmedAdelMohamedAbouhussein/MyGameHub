@@ -1,4 +1,5 @@
 import axios from "axios";
+import mongoose from "mongoose";
 import userModel from "../models/User.js";
 import UserGame from "../models/UserGame.js";
 import config from '../config/env.js';
@@ -166,7 +167,6 @@ export const refreshOwnedGames = async (req, res, next) => {
 async function updateNormalizedGames(userId, freshGames, account, platform) {
     if (!freshGames || freshGames.length === 0) return;
 
-    const mongoose = (await import('mongoose')).default;
     const userObjectId = new mongoose.Types.ObjectId(userId);
 
     // Fetch all existing games for this platform once
@@ -208,7 +208,7 @@ async function updateNormalizedGames(userId, freshGames, account, platform) {
                 update: {
                     $set: {
                         gameName: game.gameName,
-                        coverImage: game.coverImage,
+                        coverImage: game.coverImage || existingGame?.coverImage || null,
                         totalHours: ownerRecord.hoursPlayed,
                         owners: updatedOwners,
                         maxProgress: Math.max(...updatedOwners.map(o => o.progress || 0))

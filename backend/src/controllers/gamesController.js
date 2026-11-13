@@ -206,7 +206,7 @@ export const getOneGameDetails = async (req, res, next) => {
 
     // ── Cache check ───────────────────────────────────────────────────────────
     const cacheKey = `game:details:${gameId}`;
-    const cached = await cacheGet(cacheKey);
+    const cached = await cacheGet(cacheKey) || await cacheGet(`${cacheKey}:fallback`);
     if (cached) return res.json(cached);
 
     try {
