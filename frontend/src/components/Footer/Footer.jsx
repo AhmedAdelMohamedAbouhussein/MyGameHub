@@ -33,6 +33,10 @@ function Footer() {
                         </p>
                         {/* Legal Links */}
                         <div className="flex items-center gap-3 mt-1">
+                            <Link to="/about" className="text-[10px] font-bold text-text-muted hover:text-accent uppercase tracking-widest transition-colors">
+                                About
+                            </Link>
+                            <span className="text-white/20 text-xs">·</span>
                             <Link to="/privacy" className="text-[10px] font-bold text-text-muted hover:text-accent uppercase tracking-widest transition-colors">
                                 Privacy Policy
                             </Link>

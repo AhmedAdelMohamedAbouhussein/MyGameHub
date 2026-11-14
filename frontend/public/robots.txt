@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /library
 Disallow: /settings
+Disallow: /friends
 Disallow: /managefriends
 Disallow: /ownedgamedetails
 Disallow: /wishlist

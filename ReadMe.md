@@ -31,11 +31,11 @@ Track achievements and completion progress, monitor live price drops across stor
 | **Database** | MongoDB Atlas, Redis |
 | **Auth** | Google OAuth 2.0, Session-based auth (express-session) |
 | **Email** | Nodemailer (Gmail SMTP) |
-| **DevOps** | Docker, GitHub Actions, AWS EC2, AWS IAM |
+| **DevOps** | Docker, GitHub Actions, Contabo VPS (Migrated from AWS EC2 on November 14, 2026) |
 | **CDN / Edge** | Cloudflare (CDN, DDoS, Brotli, CSP) |
 | **Web Server** | Nginx (SPA routing, asset caching, security headers) |
 | **Media** | Cloudinary (image upload, transformation, CDN delivery) |
-| **Monitoring** | CloudWatch |
+| **Monitoring** | Contabo system monitoring & Docker health checks |
 | **Price Data** | IsThereAnyDeal API (ITAD) |
 | **Game Data** | RAWG API |
 | **Documentation** | Swagger / OpenAPI |
@@ -94,7 +94,7 @@ Track achievements and completion progress, monitor live price drops across stor
 - **Field-level `select: false`** — sensitive fields (password, tokens, expiry dates) never returned unless explicitly selected
 - **API-level data stripping** — `publicID` deleted from response payload server-side when user has disabled friend requests; frontend condition is an additional UX layer only
 - **Nginx CSP** — Content Security Policy set as an HTTP header (not `<meta>` tag) so `frame-ancestors` is enforced by browsers
-- **SSH port management** — CI/CD pipeline opens port 22 only for the duration of a deploy, then revokes it immediately via AWS CLI
+- **SSH deployment security** — CI/CD pipeline deploys securely over SSH to Contabo VPS (migrated from AWS on November 14, 2026)
 
 ---
 
@@ -112,9 +112,7 @@ Push to master
         └── Backend changed
               └── Run Jest tests (with isolated test env)
                     └── Build & push Docker image → DockerHub
-                          └── Dynamically whitelist runner IP in AWS Security Group
-                                └── SSH into EC2 → docker compose pull → docker compose up -d → prune old images
-                                      └── Revoke SSH access (runs even on failure)
+                          └── SSH into Contabo VPS (migrated from AWS on November 14, 2026) → docker compose pull → docker compose up -d → prune old images
 ```
 
 - Separate test/build/deploy jobs with proper `needs:` dependencies
@@ -134,7 +132,7 @@ Browser
   │     │         Nginx: SPA fallback, 1yr immutable cache on hashed assets,
   │     │                gzip, security headers (CSP, X-Frame-Options, etc.)
   │     │
-  │     └── API subdomain (api.my-gamehub.com) → AWS EC2 → Docker container
+  │     └── API subdomain (api.my-gamehub.com) → Contabo VPS (migrated from AWS on November 14, 2026) → Docker container
   │               Express.js API
   │                 ├── Redis (session store + game lookup cache)
   │                 ├── MongoDB Atlas (users, games, friends, wishlist)

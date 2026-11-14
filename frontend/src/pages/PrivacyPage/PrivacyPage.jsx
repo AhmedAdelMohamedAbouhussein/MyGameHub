@@ -4,8 +4,8 @@ import SEO from '../../components/SEO/SEO.jsx';
 import Header from '../../components/Header/Header.jsx';
 import Footer from '../../components/Footer/Footer.jsx';
 
-const LAST_UPDATED = "November 13, 2026";
-const EFFECTIVE_DATE = "November 13, 2026";
+const LAST_UPDATED = "November 14, 2026";
+const EFFECTIVE_DATE = "November 14, 2026";
 const SITE_URL = "https://my-gamehub.com";
 const PRIVACY_EMAIL = "privacy@my-gamehub.com";
 const SUPPORT_EMAIL = "support@my-gamehub.com";
@@ -373,7 +373,7 @@ export default function PrivacyPage() {
                                     </thead>
                                     <tbody className="bg-midnight-900/40 divide-y divide-white/5 text-sm text-text-muted">
                                         {[
-                                            ["Contabo (VPS Hosting)", "Infrastructure", "All application data at rest on the server"],
+                                            ["Contabo (VPS Hosting)", "Infrastructure", "All application data at rest on the server (Migrated from AWS on November 14, 2026)"],
                                             ["MongoDB Atlas", "Database", "All stored user and gaming data"],
                                             ["Cloudinary", "Image CDN", "Profile pictures and background images"],
                                             ["RAWG.io", "Game metadata API", "Game names (no personal data sent)"],

@@ -27,7 +27,7 @@ import { generateToken, csrfSynchronisedProtection } from './middleware/csrf.js'
 
 const app = express();
 
-// Trust the first proxy (Cloudflare/AWS)
+// Trust the first proxy (Cloudflare/Contabo reverse proxy)
 app.set('trust proxy', 1);
 
 

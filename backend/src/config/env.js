@@ -87,5 +87,9 @@ export default
             clientId: process.env.EPIC_CLIENT_ID,
             clientSecret: process.env.EPIC_CLIENT_SECRET,
             REDIRECT_URI: (appBackendUrl || '') + (process.env.EPIC_REDIRECT_URI || ''),
+        },
+        indexNow:
+        {
+            key: process.env.INDEXNOW_KEY
         }
     };

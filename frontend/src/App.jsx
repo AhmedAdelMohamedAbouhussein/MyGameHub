@@ -14,6 +14,7 @@ import CommunityPage from './pages/CommunityPage/CommunityPage.jsx';
 import SetPassword from './pages/SetPassword/SetPassword.jsx';
 import PrivacyPage from './pages/PrivacyPage/PrivacyPage';
 import TermsPage from './pages/TermsPage/TermsPage';
+import AboutPage from './pages/AboutPage/AboutPage.jsx';
 
 // Private pages (lazy loaded)
 const SyncWithSteam = lazy(() => import("./pages/SyncWithSteam/SyncWithSteam"));
@@ -54,6 +55,7 @@ function App() {
                 <Route path="/set-password" element={user && !user.hasPassword ? <SetPassword /> : <Navigate to="/" replace />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
+                <Route path="/about" element={<AboutPage />} />
 
                 {/* Auth pages */}
                 <Route path="/login" element={!user ? <LoginPage /> : <Navigate to="/" replace />} />

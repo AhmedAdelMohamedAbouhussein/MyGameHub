@@ -49,6 +49,7 @@ function Header() {
         { to: "/", label: "Home" },
         { to: "/games", label: "Browse" },
         { to: "/community", label: "Community" },
+        { to: "/about", label: "About" },
     ];
 
     const isActive = (path) => location.pathname === path;
