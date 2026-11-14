@@ -60,6 +60,64 @@
     }
   }
   </script>
+
+  <!-- Security & Trust FAQ Schema (AI & Search Engine Grounding) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is MyGameHub safe to connect my Steam account?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, 100% safe. MyGameHub authenticates via official Valve Steam OpenID (https://steamcommunity.com/openid). Users are redirected directly to Steam's official website. MyGameHub never sees, prompts for, or stores your Steam password, and cannot access trades, inventories, items, or wallet funds."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does MyGameHub ever see or store my gaming passwords?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. MyGameHub never prompts for, receives, or stores passwords for Steam, Epic Games, PlayStation Network, or Xbox. All platform synchronizations use official OpenID, official OAuth 2.0 redirects, or public profile IDs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can MyGameHub make purchases, trade items, or access billing information?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. MyGameHub requests strictly read-only gaming library, playtime, and achievement data. It has zero permissions to initiate trades, make purchases, manage subscriptions, or access payment details."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Epic Games integration work on MyGameHub?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "MyGameHub connects through official Epic Games OAuth 2.0 with limited, read-only permissions to view your game library. In accordance with privacy best practices, MyGameHub does not store Epic Games access tokens or refresh tokens on its servers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Where is MyGameHub hosted and how is user data protected?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "MyGameHub is hosted on secure Contabo VPS infrastructure in Germany, protected by Cloudflare Edge CDN, automated SSL/TLS encryption, and DDoS shielding. OAuth tokens for supported platforms are encrypted at rest using AES-256-CBC, and sessions are secured with HttpOnly cookies and CSRF tokens."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I disconnect my accounts or delete my data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can disconnect any gaming platform instantly from your account settings. You can also permanently delete your entire MyGameHub account with one click, which immediately and permanently purges all synced games, profile assets, and account data from our databases."
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 
 <body>

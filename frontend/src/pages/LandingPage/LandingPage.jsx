@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { FaSteam, FaPlaystation, FaXbox, FaArrowRight, FaGamepad, FaInfoCircle } from "react-icons/fa";
+import { 
+  FaSteam, 
+  FaPlaystation, 
+  FaXbox, 
+  FaArrowRight, 
+  FaGamepad, 
+  FaInfoCircle, 
+  FaShieldAlt, 
+  FaUserLock, 
+  FaBan, 
+  FaCheckCircle, 
+  FaChevronDown, 
+  FaServer 
+} from "react-icons/fa";
 import { SiEpicgames } from "react-icons/si";
 import Header from "../../components/Header/Header.jsx";
 import Footer from "../../components/Footer/Footer.jsx";
@@ -17,10 +30,65 @@ const fetchTopSellers = async () => {
   return response.data;
 };
 
+const SECURITY_PILLARS = [
+  {
+    icon: FaShieldAlt,
+    title: "Official Valve OpenID & Epic OAuth",
+    desc: "All logins happen directly on Valve's steamcommunity.com or epicgames.com. We never ask for, see, or store your passwords.",
+    color: "text-blue-400 bg-blue-500/10 border-blue-500/20"
+  },
+  {
+    icon: FaBan,
+    title: "Zero Inventory & Wallet Access",
+    desc: "Our connections are strictly read-only for library, playtime, and achievements. We cannot access trades, skin inventories, or wallet funds.",
+    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+  },
+  {
+    icon: FaUserLock,
+    title: "AES-256 Encryption & Strict Auth",
+    desc: "Tokens are encrypted at rest with AES-256. User sessions use HttpOnly cookies, CSRF tokens, and bcrypt password hashing.",
+    color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20"
+  },
+  {
+    icon: FaServer,
+    title: "Contabo VPS & Cloudflare Shield",
+    desc: "Hosted on secure European Contabo VPS infrastructure with Cloudflare automated SSL/TLS encryption and enterprise DDoS mitigation.",
+    color: "text-purple-400 bg-purple-500/10 border-purple-500/20"
+  }
+];
+
+const FAQS = [
+  {
+    q: "Is MyGameHub safe to connect my Steam account?",
+    a: "Yes, 100% safe. MyGameHub connects exclusively via official Valve Steam OpenID (https://steamcommunity.com/openid). You authenticate directly on Steam's official website. MyGameHub never receives, prompts for, or stores your Steam password, and cannot access trades, inventories, items, or wallet funds."
+  },
+  {
+    q: "Does MyGameHub ever see or store my gaming passwords?",
+    a: "No. MyGameHub never prompts for, receives, or stores passwords for Steam, Epic Games, PlayStation Network, or Xbox. All platform synchronizations use official OpenID, official OAuth 2.0 redirects, or public profile IDs."
+  },
+  {
+    q: "Can MyGameHub make purchases, trade items, or access billing information?",
+    a: "No. MyGameHub requests strictly read-only gaming library, playtime, and achievement data. It has zero permissions to initiate trades, make purchases, manage subscriptions, or access payment details."
+  },
+  {
+    q: "How does Epic Games integration work on MyGameHub?",
+    a: "MyGameHub connects through official Epic Games OAuth 2.0 with limited, read-only permissions to view your game library. In accordance with privacy best practices, MyGameHub does not store Epic Games access tokens or refresh tokens on its servers."
+  },
+  {
+    q: "Where is MyGameHub hosted and how is user data protected?",
+    a: "MyGameHub is hosted on secure Contabo VPS infrastructure in Germany, protected by Cloudflare Edge CDN, automated SSL/TLS encryption, and DDoS shielding. OAuth tokens for supported platforms are encrypted at rest using AES-256-CBC, and sessions are secured with HttpOnly cookies and CSRF tokens."
+  },
+  {
+    q: "How can I disconnect my accounts or delete my data?",
+    a: "You can disconnect any gaming platform instantly from your account settings. You can also permanently delete your entire MyGameHub account with one click, which immediately and permanently purges all synced games, profile assets, and account data from our databases."
+  }
+];
+
 function LandingPage() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
   const scrollRef = useRef(null);
+  const [openFaq, setOpenFaq] = useState(null);
 
   const {
     data: games = [],
@@ -108,7 +176,6 @@ function LandingPage() {
       <main className="flex-1">
         <h1 className="sr-only">My GameHub — Track Games, Achievements & Live Price Drops</h1>
 
-
         {/* HERO SECTION - MODERN CAROUSEL */}
         <section className="relative pt-10 pb-20 overflow-hidden">
           {/* Ambient Glows */}
@@ -122,13 +189,13 @@ function LandingPage() {
                 <h2 className="text-[10px] font-black tracking-[0.2em] text-accent uppercase mb-1">Trending Globally</h2>
                 <p className="text-2xl font-black text-text-primary uppercase slant-1">Featured Collections</p>
               </div>
-              <div className="hidden sm:flex gap-2 text-[10px] font-bold text-text-muted uppercase">
-                <span>Scroll to Explore</span>
-                <FaArrowRight className="animate-bounce-x" />
+              <div className="hidden sm:flex gap-2 text-[10px] font-bold text-text-muted uppercase tracking-widest items-center">
+                <span>Auto-Scroll Active</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping" />
               </div>
             </div>
 
-            {/* CAROUSEL CONTAINER */}
+            {/* Seamless Carousel Filmstrip */}
             <div
               ref={scrollRef}
               className="
@@ -154,49 +221,31 @@ function LandingPage() {
                 return (
                   <div
                     key={`${gameId}-${index}`}
-                    onClick={() => navigate(`/games/${gameId}?name=${encodeURIComponent(title)}`)}
+                    onClick={() => navigate(`/games/${gameId}`)}
                     className="
-                      group relative flex-shrink-0
+                      flex-shrink-0
                       w-[240px] sm:w-[280px] md:w-[320px] lg:w-[360px]
-                      transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)]
+                      h-[340px] sm:h-[400px] md:h-[460px]
+                      group relative
+                      rounded-3xl
+                      overflow-hidden
                       cursor-pointer
-                      perspective-1000
+                      transition-all duration-700 cubic-bezier(0.16, 1, 0.3, 1)
+                      hover:-translate-y-3
+                      hover:shadow-[0_20px_50px_rgba(59,130,246,0.3)]
                     "
                   >
-                    {/* Shadow & Glow */}
-                    <div
-                      className="
-                        absolute -inset-2 rounded-[2rem]
-                        bg-gradient-to-br from-accent/20 via-transparent to-blue-500/10
-                        opacity-0 group-hover:opacity-100
-                        blur-xl transition-all duration-700
-                        scale-95 group-hover:scale-105
-                      "
-                    />
+                    {/* Glowing Outline on Hover */}
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-accent via-accent-glow to-blue-500 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-sm" />
 
-                    {/* Main Card */}
-                    <div
-                      className="
-                        relative h-full rounded-[1.8rem] overflow-hidden
-                        border border-midnight-500/20
-                        bg-midnight-800
-                        transition-all duration-700
-                        group-hover:border-accent/40
-                        group-hover:-translate-y-4
-                        group-hover:rotate-x-2
-                        shadow-2xl shadow-black/40
-                      "
-                    >
-                      {/* GAME IMAGE */}
-                      <div className="h-[400px] sm:h-[550px] md:h-[550px] lg:h-[550px] w-full overflow-hidden relative">
+                    <div className="relative w-full h-full rounded-3xl overflow-hidden bg-midnight-950">
+                      {/* Image Container with Parallax Zoom */}
+                      <div className="w-full h-full relative overflow-hidden">
                         <img
-                          src={optimizeImage(src, 1280)}
-                          alt={title}
-                          className="
-                            w-full h-full object-cover
-                            transition-transform duration-1000 ease-out
-                            group-hover:scale-110
-                          "
+                          src={optimizeImage(src, 600)}
+                          alt={formatTitle(title)}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
                         />
 
                         {/* Overlay Gradient */}
@@ -268,7 +317,7 @@ function LandingPage() {
                       className="px-6 py-3 bg-accent text-white font-black uppercase tracking-widest rounded-2xl hover:bg-accent-hover active:scale-95 transition-all shadow-xl shadow-accent/20 flex flex-col items-center justify-center gap-0.5 group w-full sm:w-auto"
                     >
                       <span className="flex items-center gap-2">Start Syncing Free <FaArrowRight className="group-hover:translate-x-1 transition-transform" /></span>
-                      <span className="text-[9px] font-bold text-white/70 normal-case tracking-normal">Steam, PSN, Xbox & Epic Supported</span>
+                      <span className="text-[9px] font-bold text-white/70 normal-case tracking-normal">Steam, PSN, Xbox &amp; Epic Supported</span>
                     </button>
                   )}
                   <button
@@ -347,6 +396,70 @@ function LandingPage() {
               {/* Decorative Accents */}
               <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-accent/20 rounded-full blur-2xl" />
               <div className="absolute -top-6 -right-6 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl" />
+            </div>
+          </div>
+        </section>
+
+        {/* ACCOUNT SAFETY & TRUST SECTION */}
+        <section className="relative py-24 bg-midnight-800/40 border-t border-white/5">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col items-center text-center mb-16 space-y-4">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-black text-emerald-400 uppercase tracking-widest">
+                <FaShieldAlt /> Bank-Grade Gaming Security
+              </span>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tight">
+                Your Accounts Are <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400">100% Guarded</span>
+              </h2>
+              <p className="text-sm sm:text-base text-text-secondary max-w-2xl font-medium">
+                We believe your gaming accounts belong strictly to you. Here is the technical foundation ensuring your passwords and inventories remain untouchable.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-20">
+              {SECURITY_PILLARS.map((pillar, idx) => {
+                const Icon = pillar.icon;
+                return (
+                  <div key={idx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 space-y-3 hover:border-white/20 transition-all">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${pillar.color} text-xl`}>
+                      <Icon />
+                    </div>
+                    <h3 className="text-base font-black text-white uppercase tracking-tight">{pillar.title}</h3>
+                    <p className="text-xs text-text-muted leading-relaxed font-medium">{pillar.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* INTERACTIVE FAQ ACCORDION */}
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="text-center mb-10">
+                <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">Frequently Asked Questions</h3>
+                <p className="text-xs sm:text-sm text-text-muted mt-2 font-medium">Technical answers on permissions, authentication, and data privacy</p>
+              </div>
+
+              {FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div 
+                    key={idx} 
+                    className="border border-white/10 rounded-2xl bg-midnight-900/60 overflow-hidden transition-all duration-300"
+                  >
+                    <button
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors"
+                      aria-expanded={isOpen}
+                    >
+                      <span className="text-sm sm:text-base font-bold text-white tracking-tight">{faq.q}</span>
+                      <FaChevronDown className={`text-text-muted shrink-0 text-xs transition-transform duration-300 ${isOpen ? "rotate-180 text-accent" : ""}`} />
+                    </button>
+                    {isOpen && (
+                      <div className="px-6 pb-6 pt-2 text-xs sm:text-sm text-text-secondary leading-relaxed border-t border-white/5 animate-in fade-in duration-300">
+                        {faq.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>

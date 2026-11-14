@@ -53,10 +53,10 @@ function AboutPage() {
     ];
 
     const PLATFORMS = [
-        { name: "Steam", icon: FaSteam, desc: "Public SteamID64 Sync", color: "hover:border-blue-400/40" },
-        { name: "PlayStation", icon: FaPlaystation, desc: "PSN Online ID Sync", color: "hover:border-indigo-400/40" },
-        { name: "Xbox", icon: FaXbox, desc: "Xbox Gamertag Sync", color: "hover:border-green-400/40" },
-        { name: "Epic Games", icon: SiEpicgames, desc: "Official Read-Only OAuth", color: "hover:border-purple-400/40" },
+        { name: "Steam", icon: FaSteam, desc: "Official Valve OpenID 2.0 (steamcommunity.com)", color: "hover:border-blue-400/40" },
+        { name: "PlayStation", icon: FaPlaystation, desc: "PSN Online ID & Encrypted OAuth", color: "hover:border-indigo-400/40" },
+        { name: "Xbox", icon: FaXbox, desc: "Xbox Gamertag & Encrypted OAuth", color: "hover:border-green-400/40" },
+        { name: "Epic Games", icon: SiEpicgames, desc: "Official Read-Only OAuth 2.0", color: "hover:border-purple-400/40" },
     ];
 
     return (
@@ -147,6 +147,13 @@ function AboutPage() {
                                     <div>
                                         <p className="text-xs font-bold text-white">Active Development</p>
                                         <p className="text-[11px] text-text-muted">Continuous updates, performance &amp; feature improvements</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-start gap-3">
+                                    <FaCheckCircle className="text-success shrink-0 mt-1" />
+                                    <div>
+                                        <p className="text-xs font-bold text-white">Verified Contabo Infrastructure</p>
+                                        <p className="text-[11px] text-text-muted">Hosted in Germany with Cloudflare SSL &amp; DDoS shielding</p>
                                     </div>
                                 </div>
                             </div>

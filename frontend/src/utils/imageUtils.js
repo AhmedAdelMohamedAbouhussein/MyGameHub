@@ -3,8 +3,12 @@
  * - RAWG CDN: uses their built-in resize endpoint
  * - Steam CDN (akamaihd): downgrades 2x library art to 1x for smaller display widths
  */
-export const optimizeImage = (url, width = 640) => {
+export const optimizeImage = (url, widthOrOptions = 640) => {
     if (!url || typeof url !== 'string') return url;
+
+    const width = typeof widthOrOptions === 'object' && widthOrOptions !== null
+        ? (widthOrOptions.width || 640)
+        : (widthOrOptions || 640);
 
     // ── RAWG CDN ─────────────────────────────────────────────────────────────
     if (url.includes('media/games/')) {
