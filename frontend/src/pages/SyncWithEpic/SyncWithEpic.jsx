@@ -55,6 +55,24 @@ function SyncWithEpic() {
                     <div className="max-w-2xl mx-auto space-y-6 animate-slide-up">
                         <BackButton variant="static" />
 
+                        {/* High-Impact Service Status Notice */}
+                        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-red-950/90 via-red-900/30 to-midnight-900 border-2 border-red-500/60 p-6 sm:p-8 text-center space-y-3 shadow-[0_0_35px_-5px_rgba(239,68,68,0.35)] animate-in fade-in zoom-in-95 duration-500">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent" />
+                            
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black uppercase tracking-widest shadow-sm">
+                                <FaExclamationTriangle className="text-red-400 animate-pulse text-sm" />
+                                SERVICE NOTICE
+                            </div>
+
+                            <h2 className="text-2xl sm:text-3xl font-black text-red-500 uppercase tracking-tight drop-shadow-[0_2px_10px_rgba(239,68,68,0.4)]">
+                                Epic Games Sync is Currently Not Working
+                            </h2>
+
+                            <p className="text-sm sm:text-base font-semibold text-red-200/90 max-w-lg mx-auto leading-relaxed">
+                                Epic Account Services integration is temporarily paused while awaiting Epic Games Brand Review verification. Sync will be restored as soon as the review is finalized.
+                            </p>
+                        </div>
+
                         <div className="flex items-center lg:hidden mb-4">
                             <button
                                 onClick={() => setMobileAsideOpen(true)}
@@ -123,13 +141,18 @@ function SyncWithEpic() {
                         </div>
 
                         {/* CTA */}
-                        <button
-                            onClick={syncwithepic}
-                            className="btn-primary w-full py-4 text-base flex items-center justify-center gap-3"
-                        >
-                            <SiEpicgames size={20} />
-                            Connect with Epic Games
-                        </button>
+                        <div className="space-y-2">
+                            <button
+                                onClick={syncwithepic}
+                                className="w-full py-4 text-base flex items-center justify-center gap-3 rounded-2xl font-black uppercase tracking-wider bg-red-600/30 hover:bg-red-600/40 text-red-200 border-2 border-red-500/50 transition-all shadow-lg shadow-red-950/50"
+                            >
+                                <SiEpicgames size={20} />
+                                Connect with Epic Games (Temporarily Paused)
+                            </button>
+                            <p className="text-center text-[11px] font-bold text-red-400 uppercase tracking-widest">
+                                ⚠ Integration temporarily inactive pending Epic approval
+                            </p>
+                        </div>
 
                     </div>
                 </main>

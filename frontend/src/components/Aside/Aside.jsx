@@ -62,9 +62,9 @@ function Aside({ isOpen: externalOpen, onClose }) {
         {
             section: "Platforms", items: [
                 { icon: FaSteam, label: "Sync Steam", to: "/library/sync/steam" },
-                { icon: SiEpicgames, label: "Sync Epic Games", to: "/library/sync/epic" },
                 { icon: SiPlaystation, label: "Sync PlayStation", to: "/library/sync/psn" },
                 { icon: FaXbox, label: "Sync Xbox Live", to: "/library/sync/xbox" },
+                { icon: SiEpicgames, label: "Sync Epic Games", to: "/library/sync/epic" },
             ]
         }
     ];

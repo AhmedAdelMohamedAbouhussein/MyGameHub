@@ -132,7 +132,7 @@ function SyncWithSteam() {
                             <div className="relative w-full rounded-xl overflow-hidden" style={{ paddingTop: '56.25%' }}>
                                 <iframe
                                     className="absolute inset-0 w-full h-full"
-                                    src="https://www.youtube.com/embed/t7I0XdA6U2k"
+                                    src="https://www.youtube.com/embed/qKVztpGi6HM"
                                     title="How to make Steam profile public"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                     allowFullScreen
