@@ -13,7 +13,8 @@ import {
   FaBan, 
   FaCheckCircle, 
   FaChevronDown, 
-  FaServer 
+  FaServer, 
+  FaYoutube 
 } from "react-icons/fa";
 import { SiEpicgames } from "react-icons/si";
 import Header from "../../components/Header/Header.jsx";
@@ -58,6 +59,20 @@ const SECURITY_PILLARS = [
 ];
 
 const FAQS = [
+  {
+    q: "How do I sync my Steam library?",
+    a: "To sync your Steam games and achievements, your Steam account privacy must be set to Public. In Steam, go to Profile > Edit Profile > Privacy Settings, and set both 'My Profile' and 'Game details' to Public (make sure 'Always keep my total playtime private' is unchecked). Then in MyGameHub, click 'Sync Steam' to sign in securely via official Valve OpenID.",
+    video: "https://www.youtube.com/embed/qKVztpGi6HM",
+    videoTitle: "How to make Steam profile public & sync",
+    youtubeLink: "https://youtu.be/qKVztpGi6HM"
+  },
+  {
+    q: "How do I sync my Xbox and PlayStation libraries?",
+    a: "For Xbox: Navigate to 'Sync Xbox Live' in the sidebar or settings and sign in with official Microsoft OAuth (ensure 'Game History' is allowed in your Xbox privacy settings). For PlayStation: Open 'Sync PlayStation' and paste your NPSSO code obtained from Sony to automatically import your trophies and library.",
+    video: "https://www.youtube.com/embed/y2Egkd38V_Q",
+    videoTitle: "How to find your PlayStation NPSSO code",
+    youtubeLink: "https://youtu.be/y2Egkd38V_Q"
+  },
   {
     q: "Is MyGameHub safe to connect my Steam account?",
     a: "Yes, 100% safe. MyGameHub connects exclusively via official Valve Steam OpenID (https://steamcommunity.com/openid). You authenticate directly on Steam's official website. MyGameHub never receives, prompts for, or stores your Steam password, and cannot access trades, inventories, items, or wallet funds."
@@ -453,8 +468,36 @@ function LandingPage() {
                       <FaChevronDown className={`text-text-muted shrink-0 text-xs transition-transform duration-300 ${isOpen ? "rotate-180 text-accent" : ""}`} />
                     </button>
                     {isOpen && (
-                      <div className="px-6 pb-6 pt-2 text-xs sm:text-sm text-text-secondary leading-relaxed border-t border-white/5 animate-in fade-in duration-300">
-                        {faq.a}
+                      <div className="px-6 pb-6 pt-3 text-xs sm:text-sm text-text-secondary leading-relaxed border-t border-white/5 space-y-4 animate-in fade-in duration-300">
+                        <p>{faq.a}</p>
+                        {faq.video && (
+                          <div className="space-y-2 pt-2">
+                            <div className="flex items-center justify-between text-xs font-bold text-white">
+                              <span className="flex items-center gap-2 text-red-400">
+                                <FaYoutube size={16} /> Video Tutorial
+                              </span>
+                              {faq.youtubeLink && (
+                                <a 
+                                  href={faq.youtubeLink} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer" 
+                                  className="text-[11px] text-accent hover:underline flex items-center gap-1"
+                                >
+                                  Open in YouTube ↗
+                                </a>
+                              )}
+                            </div>
+                            <div className="relative w-full rounded-2xl overflow-hidden border border-white/10 bg-midnight-950 aspect-video shadow-xl">
+                              <iframe
+                                className="absolute inset-0 w-full h-full"
+                                src={faq.video}
+                                title={faq.videoTitle || "Tutorial"}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

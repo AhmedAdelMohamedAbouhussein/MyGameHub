@@ -22,7 +22,35 @@ import {
 } from "react-icons/fa";
 import { SiEpicgames } from "react-icons/si";
 
-const TRANSPARENT_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+// Zero-network inline SVG fallbacks (prevents blank spaces on export)
+const FALLBACK_GAME_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 340" width="100%" height="100%">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0f172a" />
+        <stop offset="50%" stop-color="#1e293b" />
+        <stop offset="100%" stop-color="#090d16" />
+      </linearGradient>
+    </defs>
+    <rect width="600" height="340" fill="url(#bg)" />
+    <circle cx="300" cy="145" r="48" fill="#3b82f6" fill-opacity="0.1" stroke="#3b82f6" stroke-opacity="0.2" stroke-width="2" />
+    <g transform="translate(276, 121)" stroke="#60a5fa" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0" y="0" width="48" height="38" rx="8" stroke="#3b82f6" stroke-width="3" />
+      <path d="M10 19h12M16 13v12" />
+      <circle cx="34" cy="16" r="2" fill="#60a5fa" />
+      <circle cx="38" cy="22" r="2" fill="#60a5fa" />
+    </g>
+    <text x="300" y="235" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" fill="#64748b" text-anchor="middle" letter-spacing="3">GAMEHUB</text>
+  </svg>`
+)}`;
+
+const FALLBACK_USER_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+    <rect width="100" height="100" rx="20" fill="#1e293b"/>
+    <circle cx="50" cy="40" r="18" fill="#475569"/>
+    <path d="M22 84c0-15.5 12.5-28 28-28s28 12.5 28 28" fill="#475569"/>
+  </svg>`
+)}`;
 
 const THEMES = [
   { 
@@ -54,12 +82,96 @@ const THEMES = [
   },
 ];
 
+// Dynamically and reliably detect backend base URL across production and development
+const getBackendBase = () => {
+  const envUrl = import.meta.env.VITE_REACT_APP_BACKEND_URL;
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      if (envUrl && !envUrl.includes("localhost")) {
+        return envUrl;
+      }
+      return "https://api.my-gamehub.com";
+    }
+  }
+  return envUrl || "http://localhost:8080";
+};
+
+// Convert a binary Blob to base64 Data URL
+const blobToDataUrl = (blob) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+};
+
+// Robust helper to fetch and convert any remote image to a base64 Data URL
+const fetchAsDataUrl = async (url, backendBase) => {
+  if (!url || typeof url !== "string") return null;
+  if (url.startsWith("data:")) return url;
+
+  // 1. Relative local path (e.g. /placeholder-game.svg)
+  if (url.startsWith("/")) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        return await blobToDataUrl(blob);
+      }
+    } catch {
+      // Fall through to fallback
+    }
+  }
+
+  // 2. Direct CORS fetch with timeout (fastest for CDNs with CORS enabled)
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(url, {
+      mode: "cors",
+      cache: "force-cache",
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const blob = await res.blob();
+      return await blobToDataUrl(blob);
+    }
+  } catch {
+    // Direct CORS fetch failed or blocked; fall through to proxy
+  }
+
+  // 3. Fallback to backend proxy (which injects Access-Control-Allow-Origin: *)
+  try {
+    const proxyUrl = `${backendBase}/api/proxy-image?url=${encodeURIComponent(url)}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(proxyUrl, {
+      cache: "force-cache",
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      const blob = await res.blob();
+      return await blobToDataUrl(blob);
+    }
+  } catch (err) {
+    console.warn("Failed to fetch image via proxy:", url, err);
+  }
+
+  return null;
+};
+
 export default function GamerCardModal({ isOpen, onClose, profileData, ownedGames = null }) {
   const cardRef = useRef(null);
   const [selectedTheme, setSelectedTheme] = useState("midnight");
   const [isExporting, setIsExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [inlinedImages, setInlinedImages] = useState({});
+
+  const backendBase = useMemo(() => getBackendBase(), []);
 
   // Compute platform distribution
   const platformStats = useMemo(() => {
@@ -79,7 +191,6 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     }
 
     if (total === 0) {
-      // Fallback: estimate from profile games or mock split
       total = profileData?.totalGames || 1;
       counts.steam = Math.round(total * 0.6);
       counts.xbox = Math.round(total * 0.25);
@@ -112,6 +223,9 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     signupDate
   } = profileData || {};
 
+  const defaultAvatar = "https://res.cloudinary.com/dvbmaonhc/image/upload/v1777487026/site_assets/no_user.png";
+  const effectiveAvatar = profilePicture || defaultAvatar;
+
   const spotlightGame = masterpieceGame?.gameName 
     ? masterpieceGame 
     : (favoriteGames?.[0] || topGames?.[0] || null);
@@ -121,7 +235,6 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     : (Array.isArray(completedGames) ? completedGames.length : 0);
 
   const memberYear = signupDate ? new Date(signupDate).getFullYear() : 2024;
-  const BACKEND_BASE = import.meta.env.VITE_REACT_APP_BACKEND_URL || "http://localhost:8080";
 
   // Pre-inline images to data URLs when modal opens to eliminate CORS issues during export
   useEffect(() => {
@@ -129,62 +242,93 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
 
     let isMounted = true;
     const toInline = [
-      profilePicture,
+      effectiveAvatar,
       spotlightGame?.coverImage,
       ...(topGames || []).map(g => g?.coverImage)
     ].filter(Boolean);
 
-    toInline.forEach(url => {
-      if (typeof url !== 'string' || url.startsWith('data:')) return;
-      
-      const tryLoad = (srcUrl, isFallback = false) => {
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-          try {
-            const canvas = document.createElement("canvas");
-            canvas.width = img.naturalWidth || img.width || 400;
-            canvas.height = img.naturalHeight || img.height || 225;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0);
-            const dataUrl = canvas.toDataURL("image/png");
-            if (isMounted) {
-              setInlinedImages(prev => ({ ...prev, [url]: dataUrl }));
-            }
-          } catch (e) {
-            if (!isFallback) {
-              // Try via backend proxy if direct CORS was blocked
-              const proxyUrl = `${BACKEND_BASE}/api/proxy-image?url=${encodeURIComponent(url)}`;
-              tryLoad(proxyUrl, true);
-            }
-          }
-        };
-        img.onerror = () => {
-          if (!isFallback) {
-            // Try via backend proxy if direct load failed
-            const proxyUrl = `${BACKEND_BASE}/api/proxy-image?url=${encodeURIComponent(url)}`;
-            tryLoad(proxyUrl, true);
-          }
-        };
-        img.src = srcUrl;
-      };
-
-      tryLoad(url, false);
+    toInline.forEach(async (url) => {
+      if (typeof url !== "string" || url.startsWith("data:") || inlinedImages[url]) return;
+      try {
+        const dataUrl = await fetchAsDataUrl(url, backendBase);
+        if (isMounted && dataUrl) {
+          setInlinedImages(prev => ({ ...prev, [url]: dataUrl }));
+        }
+      } catch {
+        // Silently handled by fallback
+      }
     });
 
     return () => { isMounted = false; };
-  }, [isOpen, profilePicture, spotlightGame?.coverImage, topGames, BACKEND_BASE]);
+  }, [isOpen, effectiveAvatar, spotlightGame?.coverImage, topGames, backendBase]);
+
+  // Pre-capture guarantee: ensures ALL images in cardRef are converted to data URLs and decoded before export
+  const ensureCardImagesReady = async () => {
+    if (!cardRef.current) return;
+    const imgElements = Array.from(cardRef.current.querySelectorAll("img"));
+
+    // Find any images that are not yet data: URLs
+    const pendingImages = imgElements.filter(img => img.src && !img.src.startsWith("data:"));
+
+    if (pendingImages.length > 0) {
+      const results = await Promise.all(
+        pendingImages.map(async (img) => {
+          const originalSrc = img.dataset.originalSrc || img.getAttribute("src");
+          if (!img.dataset.originalSrc) {
+            img.dataset.originalSrc = originalSrc;
+          }
+          const isAvatar = originalSrc.includes("no_user") || originalSrc === effectiveAvatar;
+          const fallback = isAvatar ? FALLBACK_USER_DATA_URI : FALLBACK_GAME_DATA_URI;
+
+          try {
+            const dataUrl = await fetchAsDataUrl(originalSrc, backendBase);
+            const finalSrc = dataUrl || fallback;
+            img.src = finalSrc;
+            return { originalSrc, finalSrc };
+          } catch {
+            img.src = fallback;
+            return { originalSrc, finalSrc: fallback };
+          }
+        })
+      );
+
+      const updates = {};
+      results.forEach(({ originalSrc, finalSrc }) => {
+        if (originalSrc && finalSrc) {
+          updates[originalSrc] = finalSrc;
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        setInlinedImages(prev => ({ ...prev, ...updates }));
+      }
+    }
+
+    // Wait for all images in card to be fully decoded and rendered
+    const decodePromises = Array.from(cardRef.current.querySelectorAll("img")).map(img => {
+      if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+      if (typeof img.decode === "function") {
+        return img.decode().catch(() => {});
+      }
+      return new Promise(resolve => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      });
+    });
+
+    await Promise.all(decodePromises);
+    await new Promise(r => setTimeout(r, 60));
+  };
 
   if (!isOpen || !profileData) return null;
 
   const exportOptions = {
     pixelRatio: 2,
     cacheBust: false,
-    skipFonts: true, // Crucial: prevents remote font CORS fetch errors
+    skipFonts: true, // Prevents remote font CORS fetch errors
     skipAutoScale: true,
     backgroundColor: currentTheme.hexBg, // Guarantee solid dark background on canvas export
-    imagePlaceholder: TRANSPARENT_PIXEL,
-    onImageErrorHandler: () => TRANSPARENT_PIXEL,
+    imagePlaceholder: FALLBACK_GAME_DATA_URI,
+    onImageErrorHandler: () => FALLBACK_GAME_DATA_URI,
     fetchRequestInit: {
       mode: 'cors',
       cache: 'force-cache'
@@ -208,8 +352,8 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     if (!cardRef.current || isExporting) return;
     try {
       setIsExporting(true);
+      await ensureCardImagesReady();
 
-      // Attempt blob export first (cleanest and best for memory)
       let blob = null;
       try {
         blob = await toBlob(cardRef.current, exportOptions);
@@ -221,7 +365,6 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
         downloadBlob(blob, `GameHub-${publicID || 'card'}.png`);
         toast.success("Gamer Card downloaded!");
       } else {
-        // Fallback to toPng
         const dataUrl = await toPng(cardRef.current, exportOptions);
         const link = document.createElement("a");
         link.download = `GameHub-${publicID || 'card'}.png`;
@@ -244,6 +387,7 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     if (!cardRef.current || isExporting) return;
     try {
       setIsExporting(true);
+      await ensureCardImagesReady();
 
       let blob = null;
       try {
@@ -253,7 +397,6 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
       }
 
       if (!blob) {
-        // Convert from toPng
         const dataUrl = await toPng(cardRef.current, exportOptions);
         const res = await fetch(dataUrl);
         blob = await res.blob();
@@ -273,7 +416,6 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
         }
       }
 
-      // If browser clipboard permissions block direct image copy, seamlessly download instead
       if (blob) {
         downloadBlob(blob, `GameHub-${publicID || 'card'}.png`);
         toast.success("Clipboard access restricted — downloaded Gamer Card PNG instead!");
@@ -293,23 +435,40 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
     if (!cardRef.current || isExporting) return;
     try {
       setIsExporting(true);
-      const blob = await toBlob(cardRef.current, exportOptions);
+      await ensureCardImagesReady();
+
+      let blob = null;
+      try {
+        blob = await toBlob(cardRef.current, exportOptions);
+      } catch (blobErr) {
+        console.warn("toBlob failed in share, trying toPng:", blobErr);
+      }
+
+      if (!blob) {
+        const dataUrl = await toPng(cardRef.current, exportOptions);
+        const res = await fetch(dataUrl);
+        blob = await res.blob();
+      }
 
       if (navigator.share && blob) {
-        const file = new File([blob], `GameHub-${publicID}.png`, { type: "image/png" });
-        await navigator.share({
-          title: `${name}'s GameHub Identity`,
-          text: `Check out ${name}'s unified gaming stats on GameHub!`,
-          files: [file]
-        });
-      } else {
-        // Fallback: copy link
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success("Profile link copied to clipboard!");
+        const file = new File([blob], `GameHub-${publicID || 'card'}.png`, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `${name}'s GameHub Identity`,
+            text: `Check out ${name}'s unified gaming stats on GameHub!`,
+            files: [file]
+          });
+          return;
+        }
       }
+
+      // Fallback: copy link
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Profile link copied to clipboard!");
     } catch (err) {
       if (err.name !== "AbortError") {
         console.error("Share error:", err);
+        toast.error("Could not share image. Try downloading PNG instead.");
       }
     } finally {
       setIsExporting(false);
@@ -402,8 +561,13 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
               {/* User Identity Section */}
               <div className="relative z-10 flex items-center gap-4">
                 <img
-                  src={inlinedImages[profilePicture] || profilePicture || "https://res.cloudinary.com/dvbmaonhc/image/upload/v1777487026/site_assets/no_user.png"}
+                  src={inlinedImages[effectiveAvatar] || effectiveAvatar || FALLBACK_USER_DATA_URI}
                   alt={name}
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = FALLBACK_USER_DATA_URI;
+                  }}
                   className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover ring-2 ring-white/20 shadow-xl shrink-0"
                 />
                 <div className="min-w-0 flex-1">
@@ -475,9 +639,10 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
                       <img
                         src={inlinedImages[spotlightGame.coverImage] || spotlightGame.coverImage}
                         alt={spotlightGame.gameName}
+                        crossOrigin="anonymous"
                         onError={(e) => {
                           e.target.onerror = null;
-                          e.target.src = "/placeholder-game.svg";
+                          e.target.src = FALLBACK_GAME_DATA_URI;
                         }}
                         className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
                       />
@@ -540,9 +705,10 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
                           <img
                             src={inlinedImages[tg.coverImage] || tg.coverImage}
                             alt={tg.gameName}
+                            crossOrigin="anonymous"
                             onError={(e) => {
                               e.target.onerror = null;
-                              e.target.src = "/placeholder-game.svg";
+                              e.target.src = FALLBACK_GAME_DATA_URI;
                             }}
                             className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 transition-transform"
                           />
@@ -596,8 +762,8 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
             disabled={isExporting}
             className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
           >
-            {copied ? <FaCheck className="text-emerald-400" /> : <FaCopy />}
-            <span>{copied ? "Copied Image!" : "Copy Image"}</span>
+            {isExporting ? <FaSpinner className="animate-spin" /> : (copied ? <FaCheck className="text-emerald-400" /> : <FaCopy />)}
+            <span>{isExporting ? "Preparing..." : (copied ? "Copied Image!" : "Copy Image")}</span>
           </button>
 
           <button
@@ -606,17 +772,17 @@ export default function GamerCardModal({ isOpen, onClose, profileData, ownedGame
             className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-accent hover:bg-accent-hover text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-accent/20 flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-50"
           >
             {isExporting ? <FaSpinner className="animate-spin" /> : <FaDownload />}
-            <span>Download PNG</span>
+            <span>{isExporting ? "Generating..." : "Download PNG"}</span>
           </button>
 
           <button
             onClick={handleShare}
             disabled={isExporting}
-            className="px-4 py-3 rounded-2xl bg-midnight-800 hover:bg-midnight-700 text-text-muted hover:text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+            className="px-4 py-3 rounded-2xl bg-midnight-800 hover:bg-midnight-700 text-text-muted hover:text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50"
             title="Share via device"
           >
-            <FaShareAlt />
-            <span className="hidden sm:inline">Share</span>
+            {isExporting ? <FaSpinner className="animate-spin" /> : <FaShareAlt />}
+            <span className="hidden sm:inline">{isExporting ? "Preparing..." : "Share"}</span>
           </button>
         </div>
       </div>
@@ -630,4 +796,3 @@ GamerCardModal.propTypes = {
   profileData: PropTypes.object,
   ownedGames: PropTypes.object,
 };
-

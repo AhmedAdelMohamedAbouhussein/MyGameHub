@@ -3,7 +3,10 @@ import logger from './logger.js';
 import config from '../config/env.js';
 
 const baseUrl = config.frontendUrl?.replace(/\/+$/, '');
+
 const INDEXNOW_KEY = config.indexNow?.key || null;
+
+const KEY_LOCATION = baseUrl && INDEXNOW_KEY ? `${baseUrl}/${INDEXNOW_KEY}.txt` : null;
 
 let host = null;
 if (baseUrl) {
@@ -14,7 +17,7 @@ if (baseUrl) {
     }
 }
 
-const KEY_LOCATION = baseUrl && INDEXNOW_KEY ? `${baseUrl}/${INDEXNOW_KEY}.txt` : null;
+
 
 /**
  * Submits updated URLs to the IndexNow API (Bing, Yandex, Seznam, Naver).
