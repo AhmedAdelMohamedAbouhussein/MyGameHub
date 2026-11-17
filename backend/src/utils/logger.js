@@ -6,7 +6,7 @@ const logger = pino(
     {
         level: isDev ? 'debug' : 'info',
         // In production emit pure JSON for log aggregators (Datadog, CloudWatch, etc.)
-        // In dev use pino-pretty for human-readable output
+        // In dev use pino-pretty for human-readable output //
         ...(isDev && {
             transport: {
                 target: 'pino-pretty',
