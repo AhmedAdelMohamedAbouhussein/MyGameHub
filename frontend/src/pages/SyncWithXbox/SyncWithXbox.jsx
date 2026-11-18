@@ -1,7 +1,7 @@
 import Header from "../../components/Header/Header";
 import Footer from "../../components/Footer/Footer";
 import Aside from "../../components/Aside/Aside";
-import { FaXbox, FaBars, FaExclamationTriangle } from "react-icons/fa";
+import { FaXbox, FaBars, FaExclamationTriangle, FaExternalLinkAlt } from "react-icons/fa";
 import { useState } from "react";
 import BackButton from "../../components/BackButton/BackButton";
 
@@ -96,7 +96,16 @@ function SyncWithXbox() {
                         <div className="flex gap-3 items-start bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4">
                             <FaExclamationTriangle className="text-amber-400 mt-0.5 flex-shrink-0" size={14} />
                             <p className="text-xs text-amber-300 leading-relaxed">
-                                <strong>Privacy Notice:</strong> Ensure your Xbox "Game & App History" is set to <strong>Public</strong> in your Xbox Privacy settings, otherwise your library will appear empty.
+                                <strong>Privacy Notice:</strong> Ensure your Xbox "Game & App History" is set to <strong>Public</strong> (Everyone) in your{" "}
+                                <a
+                                    href="https://account.xbox.com/settings"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline hover:text-white font-semibold inline-flex items-center gap-1 transition-colors"
+                                >
+                                    Xbox Privacy settings <FaExternalLinkAlt size={10} />
+                                </a>
+                                , otherwise your library will appear empty.
                             </p>
                         </div>
 
