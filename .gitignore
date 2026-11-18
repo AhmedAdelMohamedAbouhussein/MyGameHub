@@ -5,3 +5,13 @@ bfg-1.14.0.jar
 gamehub_review.md
 review_audit.md
 .agent
+
+# Python & Testing artifacts
+venv/
+Test/venv/
+.pytest_cache/
+Test/.pytest_cache/
+Test/screenshots/
+Test/reports/
+__pycache__/
+*/__pycache__/

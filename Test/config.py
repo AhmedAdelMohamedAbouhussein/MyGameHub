@@ -1,0 +1,28 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Config:
+    # Target application URLs
+    FRONTEND_URL = os.getenv("TEST_FRONTEND_URL", "https://my-gamehub.com")
+    BACKEND_URL = os.getenv("TEST_BACKEND_URL", "https://api.my-gamehub.com")
+
+    # Local fallback endpoints if testing against local dev server
+    LOCAL_FRONTEND_URL = "http://localhost:5173"
+    LOCAL_BACKEND_URL = "http://localhost:8080"
+
+    # Browser execution settings: default to visible browser (HEADLESS = False)
+    BROWSER = os.getenv("BROWSER", "chrome").lower()
+    HEADLESS = os.getenv("HEADLESS", "false").lower() in ("true", "1", "yes")
+    IMPLICIT_WAIT = int(os.getenv("IMPLICIT_WAIT", "10"))
+    EXPLICIT_WAIT = int(os.getenv("EXPLICIT_WAIT", "15"))
+
+    # Test Data Defaults
+    TEST_USER_PREFIX = "qa_gamer_"
+    DEFAULT_PASSWORD = "GameHub2026!Secure"
+
+    # Pre-existing verified account for auth-dependent tests
+    # Set via env vars or directly here
+    TEST_EMAIL = os.getenv("TEST_EMAIL", "aa5913372@gmail.com")
+    TEST_PASSWORD = os.getenv("TEST_PASSWORD", "AhmedAdel2005#")
