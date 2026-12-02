@@ -9,6 +9,7 @@ def main():
     parser.add_argument("--suite", choices=["auth", "sync", "library", "gamercard", "social", "all"], default="all", help="Target test suite")
     parser.add_argument("--browser", choices=["chrome", "edge"], default=Config.BROWSER, help="Browser selection")
     parser.add_argument("--headless", action="store_true", default=Config.HEADLESS, help="Run in headless background mode (default: visible browser)")
+    parser.add_argument("--slow-mo", type=float, default=Config.SLOW_MO, help="Delay in seconds between UI actions (0 for max speed)")
     parser.add_argument("--env", choices=["prod", "local"], default="prod", help="Target environment")
     parser.add_argument("--html", action="store_true", default=True, help="Generate HTML report in Test/reports")
 
@@ -37,6 +38,7 @@ def main():
     cmd.extend([f"--browser-name={args.browser}"])
     cmd.extend([f"--env={args.env}"])
     cmd.extend([f"--headless={'true' if args.headless else 'false'}"])
+    cmd.extend([f"--slow-mo={args.slow_mo}"])
 
     if args.html:
         reports_dir = os.path.join(test_dir, "reports")

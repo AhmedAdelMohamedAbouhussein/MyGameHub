@@ -21,8 +21,8 @@ class AuthPage(BasePage):
 
     # Header / Navigation / Profile dropdown
     NAVBAR_USER_AVATAR = (By.CSS_SELECTOR, "img[alt*='User'], img[alt*='Profile'], img[alt*='avatar'], [data-testid='user-avatar']")
-    USER_PROFILE_BUTTON = (By.CSS_SELECTOR, "button[aria-label*='profile'], button[aria-label*='user'], [data-testid='user-menu-btn']")
-    LOGOUT_BTN = (By.XPATH, "//button[contains(., 'Logout') or contains(., 'Sign Out') or contains(., 'Log out')]")
+    USER_PROFILE_BUTTON = (By.CSS_SELECTOR, "header div.hidden.lg\\:block.relative button")
+    LOGOUT_BTN = (By.XPATH, "//button[.//span[text()='Logout'] or contains(., 'Logout') or contains(., 'Sign Out')]")
 
     # --- Actions ---
     def open_signup(self):

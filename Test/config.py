@@ -15,8 +15,10 @@ class Config:
     # Browser execution settings: default to visible browser (HEADLESS = False)
     BROWSER = os.getenv("BROWSER", "chrome").lower()
     HEADLESS = os.getenv("HEADLESS", "false").lower() in ("true", "1", "yes")
-    IMPLICIT_WAIT = int(os.getenv("IMPLICIT_WAIT", "10"))
+    IMPLICIT_WAIT = int(os.getenv("IMPLICIT_WAIT", "0"))
     EXPLICIT_WAIT = int(os.getenv("EXPLICIT_WAIT", "15"))
+    # Human-readable pacing delay (seconds) between UI actions; set 0 for max speed
+    SLOW_MO = float(os.getenv("SLOW_MO", "0.35"))
 
     # Test Data Defaults
     TEST_USER_PREFIX = "qa_gamer_"

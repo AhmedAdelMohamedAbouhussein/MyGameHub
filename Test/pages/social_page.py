@@ -8,31 +8,43 @@ class SocialPage(BasePage):
     PROFILE_GAMERTAG = (By.CSS_SELECTOR, "h1, h2, .profile-name")
 
     # Friends Hub
-    FRIENDS_SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder*='friend'], input[placeholder*='Search']")
+    FRIENDS_HEADING = (By.XPATH, "//h1[contains(., 'Social Hub') or contains(., 'Friends')]")
+    FRIENDS_SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder*='Filter by name'], input[placeholder*='friend'], input[placeholder*='Search']")
     ADD_FRIEND_BTN = (By.XPATH, "//button[contains(., 'Add Friend') or contains(., 'Requested')]")
 
     # Browse & Wishlist
     CATALOG_SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder*='Search games'], input[type='search']")
+    BROWSE_GAME_CARD = (By.CSS_SELECTOR, "a[href*='/game/'], div.group.cursor-pointer")
+    WISHLIST_HEADING = (By.XPATH, "//h1[contains(., 'Wishlist') or contains(., 'Asset')]")
     WISHLIST_ADD_BTN = (By.XPATH, "//button[contains(., 'Wishlist') or contains(@title, 'Wishlist')]")
     WISHLIST_REMOVE_BTN = (By.XPATH, "//button[contains(., 'Remove') or contains(@title, 'Remove')]")
     WISHLIST_TABLE = (By.CSS_SELECTOR, ".wishlist-container, table, div.grid")
 
     # Mobile Drawer Navigation
-    MOBILE_HAMBURGER_BTN = (By.CSS_SELECTOR, "button:has(.fa-bars), button svg.lucide-menu, button[aria-label='Open Menu'], div.lg\\:hidden button")
-    MOBILE_DRAWER = (By.CSS_SELECTOR, "aside.fixed, div.fixed.inset-y-0.left-0")
-    MOBILE_DRAWER_LINK = (By.XPATH, "//aside//a[contains(@href, 'library') or contains(@href, 'wishlist')]")
+    MOBILE_HAMBURGER_BTN = (By.CSS_SELECTOR, "header div.lg\\:hidden button, header button.lg\\:hidden, button[aria-label='Open Menu']")
+    MOBILE_DRAWER = (By.CSS_SELECTOR, "aside.fixed, div.fixed.inset-y-0, div.fixed.inset-0")
+    MOBILE_DRAWER_LINK = (By.XPATH, "//a[contains(@href, 'library') or contains(@href, 'wishlist')]")
 
     def open_public_profile(self, user_handle):
-        return self.open(f"profile/{user_handle}")
+        self.open(f"profile/{user_handle}")
+        self.wait_for_images()
+        return self
 
     def open_friends(self):
         return self.open("friends")
 
     def open_browse(self):
-        return self.open("browse")
+        self.open("browse")
+        # Wait for initial catalog cards to render, then wait for cover images to appear
+        self.find_all(*self.BROWSE_GAME_CARD, timeout=10)
+        self.wait_for_images()
+        self.pace()
+        return self
 
     def open_wishlist(self):
-        return self.open("wishlist")
+        self.open("wishlist")
+        self.wait_for_images()
+        return self
 
     def dismiss_spotify_player(self):
         self.click(*self.SPOTIFY_DISMISS_BTN)

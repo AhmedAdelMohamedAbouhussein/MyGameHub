@@ -18,6 +18,15 @@ def pytest_addoption(parser):
     parser.addoption("--env", action="store", default="prod", help="Environment: 'local' or 'prod'")
     parser.addoption("--browser-name", action="store", default=Config.BROWSER, help="Browser: 'chrome' or 'edge'")
     parser.addoption("--headless", action="store", default=str(Config.HEADLESS), help="Headless: 'true' or 'false'")
+    parser.addoption("--slow-mo", action="store", default=str(Config.SLOW_MO), help="Delay in seconds between UI actions")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def configure_slow_mo(request):
+    try:
+        Config.SLOW_MO = float(request.config.getoption("--slow-mo"))
+    except ValueError:
+        pass
 
 
 @pytest.fixture(scope="session")
@@ -37,7 +46,7 @@ def backend_url(request):
 
 
 def _build_driver(request):
-    """Factory — builds a WebDriver with clean startup (no data: ghost tabs)."""
+    """Factory — builds a WebDriver with clean startup (no data: ghost tabs) and fast eager page load."""
     browser = request.config.getoption("--browser-name").lower()
     headless = request.config.getoption("--headless").lower() in ("true", "1", "yes")
 
@@ -45,6 +54,7 @@ def _build_driver(request):
         options = EdgeOptions()
         if headless:
             options.add_argument("--headless=new")
+        options.page_load_strategy = "eager"
         options.add_argument("--window-size=1920,1080")
         options.add_argument("--disable-gpu")
         options.add_argument("--no-sandbox")
@@ -62,6 +72,7 @@ def _build_driver(request):
         options = ChromeOptions()
         if headless:
             options.add_argument("--headless=new")
+        options.page_load_strategy = "eager"
         options.add_argument("--window-size=1920,1080")
         options.add_argument("--disable-gpu")
         options.add_argument("--no-sandbox")
@@ -133,24 +144,26 @@ def authenticated_driver(request, base_url):
             "environment variables to run authenticated tests."
         )
 
-    # Navigate to login and authenticate
+    # Fast login navigation
     drv.get(f"{base_url.rstrip('/')}/login")
-    wait = WebDriverWait(drv, Config.EXPLICIT_WAIT)
+    wait = WebDriverWait(drv, Config.EXPLICIT_WAIT, poll_frequency=0.05)
 
-    # Wait for LoadingScreen if present
+    # Condition: wait for LoadingScreen to disappear
     try:
-        WebDriverWait(drv, 15).until(
-            EC.invisibility_of_element_located((By.XPATH, "//*[contains(text(), 'Loading your game universe')]"))
+        wait.until(
+            lambda d: len(d.find_elements(By.XPATH, "//*[contains(text(), 'Loading your game universe')]")) == 0
         )
     except Exception:
         pass
 
-    email_input = wait.until(EC.presence_of_element_located(("name", "email")))
+    # Condition: wait for login inputs to be clickable
+    email_input = wait.until(EC.element_to_be_clickable((By.NAME, "email")))
     email_input.clear()
     email_input.send_keys(email)
-    drv.find_element("name", "password").send_keys(password)
-    drv.find_element("css selector", "button[type='submit']").click()
+    drv.find_element(By.NAME, "password").send_keys(password)
+    drv.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
+    # Condition: wait until redirected away from /login
     try:
         wait.until(lambda d: "/login" not in d.current_url)
     except Exception:
@@ -160,10 +173,10 @@ def authenticated_driver(request, base_url):
             "Check TEST_EMAIL / TEST_PASSWORD in config.py."
         )
 
-    # Wait for target post-login page to finish loading
+    # Condition: wait until post-login LoadingScreen is done
     try:
-        WebDriverWait(drv, 20).until(
-            EC.invisibility_of_element_located((By.XPATH, "//*[contains(text(), 'Loading your game universe')]"))
+        wait.until(
+            lambda d: len(d.find_elements(By.XPATH, "//*[contains(text(), 'Loading your game universe')]")) == 0
         )
     except Exception:
         pass
