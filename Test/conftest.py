@@ -72,6 +72,7 @@ def _build_driver(request):
         options = ChromeOptions()
         if headless:
             options.add_argument("--headless=new")
+            options.add_argument("--disable-software-rasterizer")
         options.page_load_strategy = "eager"
         options.add_argument("--window-size=1920,1080")
         options.add_argument("--disable-gpu")

@@ -19,11 +19,11 @@ class TestHLS06Browse:
         assert len(trending_cards) > 0, "Trending catalog should display game cards"
 
         # Search for a known title and verify results + images load
-        browse.search_games("Witcher")
+        browse.search_games("The Witcher 3")
         results_heading = browse.find_visible(*browse.SECTION_HEADING)
-        assert "witcher" in results_heading.text.lower()
+        assert "the witcher 3" in results_heading.text.lower()
         search_cards = browse.find_all(*browse.GAME_CARD, timeout=10)
-        assert len(search_cards) > 0, "Search for 'Witcher' should return game cards"
+        assert len(search_cards) > 0, "Search for 'The Witcher 3' should return game cards"
 
     def test_tc06_02_game_details_metadata_and_metascore(self, driver, base_url):
         """TC-06-02: Game Details Navigation, Metadata & Metascore Verification"""
@@ -94,7 +94,7 @@ class TestHLS06Browse:
         """TC-06-05: Price History Chart & Wishlist Toggle from Game Details"""
         browse = BrowsePage(authenticated_driver, base_url)
         browse.open_browse()
-        browse.search_games("Witcher")
+        browse.search_games("The Witcher 3")
         browse.open_first_game_details()
 
         # Verify Wishlist button is visible and interactive when authenticated

@@ -38,7 +38,7 @@ class BrowsePage(BasePage):
     WISHLIST_DROPDOWN_HEADER = (By.XPATH, "//*[contains(text(), 'Track Specific Stores')]")
     WISHLIST_SUBMIT_BTN = (
         By.XPATH,
-        "//button[contains(., 'Add to Wishlist') or contains(., 'Update Preferences')]",
+        "//p[contains(., 'Track Specific Stores')]/ancestor::div[contains(@class, 'rounded-2xl')]//button[contains(., 'Add to Wishlist') or contains(., 'Update Preferences')]",
     )
     WISHLIST_REMOVE_BTN = (By.XPATH, "//button[contains(., 'Remove')]")
 
@@ -67,9 +67,16 @@ class BrowsePage(BasePage):
         return self
 
     def open_first_game_details(self):
-        cards = self.find_all(*self.GAME_CARD, timeout=12)
-        assert len(cards) > 0, "Expected at least one game card on /browse"
-        cards[0].click()
+        # Retry once if React's 2s debounce re-renders the card grid mid-click
+        for attempt in range(2):
+            try:
+                cards = self.find_all(*self.GAME_CARD, timeout=12)
+                assert len(cards) > 0, "Expected at least one game card on /games"
+                cards[0].click()
+                break
+            except Exception:
+                if attempt == 1:
+                    raise
         self.wait_for_url_contains("/games/", timeout=15)
         self.wait_for_loading()
         self.find_visible(*self.GAME_TITLE, timeout=20)

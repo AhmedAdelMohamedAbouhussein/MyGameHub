@@ -21,9 +21,9 @@ class AuthPage(BasePage):
 
     # Header / Navigation / Profile dropdown (desktop + mobile fallback)
     NAVBAR_USER_AVATAR = (By.CSS_SELECTOR, "img[alt*='User'], img[alt*='Profile'], img[alt*='avatar'], [data-testid='user-avatar']")
-    USER_PROFILE_BUTTON = (By.CSS_SELECTOR, "header div.hidden.lg\\:block.relative button")
+    USER_PROFILE_BUTTON = (By.CSS_SELECTOR, "header div.hidden.lg\\:block.relative > button")
     MOBILE_MENU_BUTTON = (By.CSS_SELECTOR, "header div.lg\\:hidden button, header button.lg\\:hidden")
-    LOGOUT_BTN = (By.XPATH, "//button[.//span[text()='Logout'] or normalize-space(.)='Logout' or contains(., 'Sign Out')]")
+    LOGOUT_BTN = (By.XPATH, "//button[contains(., 'Logout') or contains(., 'Sign Out')]")
 
     # --- Actions ---
     def open_signup(self):

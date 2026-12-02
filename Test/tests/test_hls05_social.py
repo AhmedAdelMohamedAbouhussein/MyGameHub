@@ -41,7 +41,7 @@ class TestHLS05Social:
         assert search_input.is_displayed()
 
         # Search for a popular game and wait for images & results
-        social.type(*social.CATALOG_SEARCH_INPUT, "Witcher")
+        social.type(*social.CATALOG_SEARCH_INPUT, "The Witcher 3")
         WebDriverWait(driver, 10, poll_frequency=0.05).until(
             lambda d: len(social.find_all(*social.BROWSE_GAME_CARD, timeout=2)) > 0
         )

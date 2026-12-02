@@ -20,7 +20,7 @@ Key technical criteria incorporated into every flow:
 
 ---
 
-## 2. Master Test Matrix (6 HLS × 5 TCs = 30 End-to-End TCs)
+## 2. Master Test Matrix (7 HLS × 5 TCs = 35 End-to-End TCs)
 
 | Scenario ID | High-Level Scenario (HLS) Title | Coverage Areas |
 | :--- | :--- | :--- |
@@ -30,6 +30,7 @@ Key technical criteria incorporated into every flow:
 | **HLS-04** | **GamerCard Customization, Image Inlining & Export Engine** | Modal metrics, theme switching, Masterpiece art, PNG generation without blank spaces, Clipboard/Share fallback |
 | **HLS-05** | **Social Discovery, Public Profiles, Wishlist & Responsive UX** | Public profile & Spotify player, Friends directory & requests, Store deals, Wishlist lifecycle, Mobile drawer |
 | **HLS-06** | **Browse Games Catalog, Store Prices, Trailers & Game Details** | Trending catalog & search, Game details & Metascore, YouTube/MP4 trailers, Best Tracking Prices & Store Comparison, Price history & Wishlist toggle |
+| **HLS-07** | **Known Product Gaps & Regression Bug Suite** | Signup confirm password, Browse filters/pagination, 404 fallback route, Epic OAuth availability, Library CSV/JSON export |
 
 ---
 
@@ -437,7 +438,7 @@ Key technical criteria incorporated into every flow:
 ### HLS-06: Browse Games Catalog, Store Prices, Trailers & Game Details
 
 #### TC-06-01: Trending Catalog Load, Cover Artwork Rendering & Real-Time Search
-* **Priority:** High
+* **Priority:** High`
 * **Description:** End-to-end verification of the `/games` discovery page: initial trending games load, cover image rendering, and live search filtering.
 * **Pre-conditions:** Clean browser session; backend `/games/landingpage` and `/games/search` endpoints are reachable.
 * **Step-by-Step Procedure:**
@@ -498,6 +499,50 @@ Key technical criteria incorporated into every flow:
 
 ---
 
+### HLS-07: Known Product Gaps & Regression Bug Suite
+
+#### TC-07-01: Signup Form Should Include Confirm-Password Field
+* **Priority:** Medium
+* **Description:** Verifies `/signup` provides a password confirmation field to prevent user typos during registration.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/signup`.
+  2. Inspect form inputs for `confirmPassword` / `Confirm Password`.
+* **Expected Result:** Confirm-password input is rendered. *(Currently fails: `SignupPage.jsx` has only `username`, `email`, and `password`.)*
+
+#### TC-07-02: Browse Catalog Should Provide Genre/Platform Filters or Pagination
+* **Priority:** Medium
+* **Description:** Verifies `/games` provides genre/platform filters or pagination controls for browsing large catalog results.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/games`.
+  2. Check for filter dropdowns/pills or `"Load More"` / `"Next"` pagination buttons.
+* **Expected Result:** Filter or pagination controls are rendered. *(Currently fails: `BrowsePage.jsx` only provides text search.)*
+
+#### TC-07-03: Unknown Routes Should Render a Dedicated 404 Not Found Page
+* **Priority:** High
+* **Description:** Verifies invalid URLs render a user-friendly `404 Not Found` screen instead of a blank page.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/nonexistent-page-404`.
+  2. Check for `"404"` or `"Page Not Found"` heading.
+* **Expected Result:** A 404 page with navigation back home is shown. *(Currently fails: `App.jsx` has no `<Route path="*">` fallback.)*
+
+#### TC-07-04: Epic Games Sync Should Be Active Without Maintenance Block
+* **Priority:** High
+* **Description:** Verifies `/library/sync/epic` provides an active Epic Games OAuth flow without a `"Currently Not Working"` / `"Paused"` banner.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/library/sync/epic` while authenticated.
+  2. Verify no `"Currently Not Working"` or `"Temporarily Paused"` notice blocks the integration.
+* **Expected Result:** Epic OAuth integration is live. *(Currently fails: Epic sync is paused awaiting Brand Review.)*
+
+#### TC-07-05: Library Toolbar Should Support Raw Data Export (CSV/JSON)
+* **Priority:** Low
+* **Description:** Verifies `/library` provides a raw data export option (CSV/JSON) in addition to GamerCard PNG export.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/library` while authenticated.
+  2. Check toolbar for `"Export CSV"` / `"Export JSON"` / `"Export Library"`.
+* **Expected Result:** Raw export button is available. *(Currently fails: only GamerCard PNG export exists.)*
+
+---
+
 ## 4. Test Execution Architecture
 
 ```
@@ -520,7 +565,8 @@ Website/
         ├── test_hls03_library.py
         ├── test_hls04_gamercard.py
         ├── test_hls05_social.py
-        └── test_hls06_browse.py
+        ├── test_hls06_browse.py
+        └── test_hls07_known_gaps.py
 ```
 
 ---

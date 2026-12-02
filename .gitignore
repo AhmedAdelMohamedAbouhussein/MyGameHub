@@ -13,5 +13,9 @@ Test/venv/
 Test/.pytest_cache/
 Test/screenshots/
 Test/reports/
+Test/stress/apache-jmeter-*/
+Test/stress/results/
+Test/stress/*.tgz
+jmeter.log
 __pycache__/
 */__pycache__/
