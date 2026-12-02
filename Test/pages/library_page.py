@@ -18,10 +18,10 @@ class LibraryPage(BasePage):
     # Sort
     SORT_SELECT = (By.CSS_SELECTOR, "select")
 
-    # Game Cards & Empty State
-    GAME_CARD = (By.CSS_SELECTOR, "[data-testid='game-card'], .game-card, div.group.cursor-pointer, a[href*='/ownedgamedetails']")
+    # Game Cards & Empty State (exclude the col-span-full Library Empty placeholder)
+    GAME_CARD = (By.CSS_SELECTOR, "div.grid.pb-20 > div.animate-in:not(.col-span-full)")
     GAME_CARD_TITLE = (By.CSS_SELECTOR, "h3, h4, .game-title")
-    EMPTY_STATE = (By.XPATH, "//button[contains(., 'Reset') or contains(., 'Clear')] | //*[contains(., 'No games')]")
+    EMPTY_STATE = (By.XPATH, "//h3[contains(., 'Library Empty')] | //button[contains(., 'Clear Filters')]")
 
     # Backlog Roulette
     ROULETTE_TRIGGER_BTN = (By.CSS_SELECTOR, "button[title*='Roulette']")
@@ -36,7 +36,8 @@ class LibraryPage(BasePage):
         self.open("library")
         # Wait for library search bar (and any fetched game cards) then wait for cover images
         self.find_visible(*self.SEARCH_INPUT)
-        self.wait_for_images()
+        if self.find_all(*self.GAME_CARD, timeout=2):
+            self.wait_for_images("div.grid.pb-20 img", require_images=True)
         self.pace()
         return self
 
@@ -78,5 +79,7 @@ class LibraryPage(BasePage):
     def open_gamercard_modal(self):
         self.scroll_into_view(*self.SHARE_GAMERCARD_BTN)
         self.click(*self.SHARE_GAMERCARD_BTN)
-        self.wait_for_images("div.rounded-3xl img")
+        self.find_visible(By.CSS_SELECTOR, "div.rounded-3xl.shadow-2xl[style*='background']")
+        self.wait_for_images("div.rounded-3xl img", require_images=True)
+        self.pace()
         return self

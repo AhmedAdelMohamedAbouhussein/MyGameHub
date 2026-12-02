@@ -19,7 +19,7 @@ class TestHLS02SyncFlows:
         assert "youtube.com/embed" in (iframe.get_attribute("src") or "")
 
         # Verify Steam privacy external link is rendered
-        steam_privacy = sync.find_all(By.CSS_SELECTOR, "a[href*='steamcommunity.com']")
+        steam_privacy = sync.find_all(By.CSS_SELECTOR, "a[href*='steampowered.com/account']")
         assert len(steam_privacy) > 0, "Steam Privacy Settings external link should be visible"
 
         # Verify Connect Button is displayed and enabled
@@ -76,10 +76,10 @@ class TestHLS02SyncFlows:
 
         assert "/login" not in sync.get_current_url(), "Should reach Epic sync page when authenticated"
 
-        # Epic button text: "Connect with Epic Games (Temporarily Paused)"
+        # Epic button text: "Connect with Epic Games (Temporarily Paused)" (rendered uppercase via CSS)
         epic_btn = sync.find_visible(*sync.EPIC_CONNECT_BTN)
         assert epic_btn.is_displayed()
-        assert "Epic Games" in epic_btn.text
+        assert "epic games" in epic_btn.text.lower()
 
         # Verify the maintenance/paused banner text is visible
         banner = sync.find_visible(*sync.EPIC_MAINTENANCE_BANNER)
@@ -94,14 +94,18 @@ class TestHLS02SyncFlows:
         assert "/login" not in sync.get_current_url(), "Should reach /settings when authenticated"
         assert "settings" in sync.get_current_url()
 
-        # Verify Connections & Profile Settings headings and platform entries render
-        connections_heading = sync.find_visible(By.XPATH, "//h2[contains(., 'Connections')]")
-        assert connections_heading.is_displayed()
-
+        # Verify Profile Settings heading renders on default tab
         profile_heading = sync.find_visible(By.XPATH, "//h2[contains(., 'Profile Settings')]")
         assert profile_heading.is_displayed()
 
+        # Switch to Connections tab to inspect linked gaming accounts
+        sync.click(By.XPATH, "//button[contains(., 'Connections')]")
+        connections_heading = sync.find_visible(By.XPATH, "//h2[contains(., 'Connections')]")
+        assert connections_heading.is_displayed()
+
         # Verify all 4 platform sections (Steam, PlayStation, Xbox Live, Epic Games) appear in Settings
         for platform_label in ("Steam", "PlayStation", "Xbox Live", "Epic Games"):
-            el = sync.find_visible(By.XPATH, f"//*[contains(text(), '{platform_label}')]")
+            locator = (By.XPATH, f"//main//*[contains(text(), '{platform_label}')]")
+            sync.scroll_into_view(*locator)
+            el = sync.find_visible(*locator)
             assert el.is_displayed(), f"{platform_label} should be displayed in Settings Connections"

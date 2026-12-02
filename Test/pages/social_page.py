@@ -14,7 +14,7 @@ class SocialPage(BasePage):
 
     # Browse & Wishlist
     CATALOG_SEARCH_INPUT = (By.CSS_SELECTOR, "input[placeholder*='Search games'], input[type='search']")
-    BROWSE_GAME_CARD = (By.CSS_SELECTOR, "a[href*='/game/'], div.group.cursor-pointer")
+    BROWSE_GAME_CARD = (By.CSS_SELECTOR, "div.grid > div.group.cursor-pointer")
     WISHLIST_HEADING = (By.XPATH, "//h1[contains(., 'Wishlist') or contains(., 'Asset')]")
     WISHLIST_ADD_BTN = (By.XPATH, "//button[contains(., 'Wishlist') or contains(@title, 'Wishlist')]")
     WISHLIST_REMOVE_BTN = (By.XPATH, "//button[contains(., 'Remove') or contains(@title, 'Remove')]")
@@ -34,10 +34,12 @@ class SocialPage(BasePage):
         return self.open("friends")
 
     def open_browse(self):
-        self.open("browse")
-        # Wait for initial catalog cards to render, then wait for cover images to appear
+        self.open("games")
+        # Wait for lazy-loaded BrowseGamesPage chunk & search input to finish mounting
+        self.wait_for_loading()
+        self.find_visible(*self.CATALOG_SEARCH_INPUT, timeout=20)
         self.find_all(*self.BROWSE_GAME_CARD, timeout=10)
-        self.wait_for_images()
+        self.wait_for_images("div.grid img", require_images=True)
         self.pace()
         return self
 

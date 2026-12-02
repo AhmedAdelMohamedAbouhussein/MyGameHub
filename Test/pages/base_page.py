@@ -2,6 +2,7 @@ import time
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from config import Config
 
 class BasePage:
@@ -16,11 +17,11 @@ class BasePage:
             time.sleep(Config.SLOW_MO)
 
     def wait_for_loading(self, timeout=20):
-        """Wait dynamically until document is ready and LoadingScreen has finished. No arbitrary sleep."""
-        # 1. Document ready state
+        """Wait dynamically until document is complete and LoadingScreen has finished."""
+        # 1. Document ready state (wait for 'complete' so initial assets/scripts are ready)
         try:
             WebDriverWait(self.driver, timeout, poll_frequency=0.05).until(
-                lambda d: d.execute_script("return document.readyState") in ("interactive", "complete")
+                lambda d: d.execute_script("return document.readyState") == "complete"
             )
         except Exception:
             pass
@@ -57,23 +58,26 @@ class BasePage:
         except Exception:
             return []
 
-    def wait_for_images(self, selector="img", timeout=15):
-        """Wait dynamically until all visible/eager images matching selector finish loading (complete)."""
+    def wait_for_images(self, selector="img", timeout=12, require_images=False):
+        """Wait dynamically until visible/eager images matching selector finish loading with naturalWidth > 0."""
         try:
             WebDriverWait(self.driver, timeout, poll_frequency=0.05).until(
                 lambda d: d.execute_script(
                     """
                     const imgs = Array.from(document.querySelectorAll(arguments[0]));
-                    if (imgs.length === 0) return true;
+                    const requireAny = arguments[1];
+                    if (imgs.length === 0) return !requireAny;
                     return imgs.every(img => {
                         const rect = img.getBoundingClientRect();
                         const inViewport = rect.width > 0 && rect.height > 0 &&
                                            rect.top < window.innerHeight && rect.bottom > 0;
                         if (!inViewport && img.loading === 'lazy') return true;
-                        return img.complete;
+                        if (!img.getAttribute('src')) return true;
+                        return img.complete && img.naturalWidth > 0;
                     });
                     """,
                     selector,
+                    require_images,
                 )
             )
         except Exception:
@@ -95,8 +99,10 @@ class BasePage:
     def type(self, by, locator, text, timeout=None, clear=True):
         element = self.find_visible(by, locator, timeout)
         if clear:
-            element.clear()
-        element.send_keys(text)
+            element.send_keys(Keys.CONTROL, "a")
+            element.send_keys(Keys.BACK_SPACE)
+        if text:
+            element.send_keys(text)
         self.pace()
         return element
 
@@ -114,11 +120,18 @@ class BasePage:
         return self.driver.current_url
 
     def get_toast_message(self, timeout=5):
-        """Sonner toast notification reader - polls fast"""
+        """Sonner toast notification reader - waits for non-empty visible toast text"""
         try:
             w = WebDriverWait(self.driver, timeout, poll_frequency=0.05)
-            toast = w.until(EC.visibility_of_element_located((By.CSS_SELECTOR, "[data-sonner-toast], div[role='status'], .sonner-toast")))
-            return toast.text
+
+            def _non_empty_toast(d):
+                toasts = d.find_elements(By.CSS_SELECTOR, "[data-sonner-toast], .sonner-toast")
+                for t in reversed(toasts):
+                    if t.is_displayed() and t.text.strip():
+                        return t.text.strip()
+                return False
+
+            return w.until(_non_empty_toast)
         except Exception:
             return None
 

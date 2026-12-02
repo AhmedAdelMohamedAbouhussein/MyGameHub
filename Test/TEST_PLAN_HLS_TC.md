@@ -20,7 +20,7 @@ Key technical criteria incorporated into every flow:
 
 ---
 
-## 2. Master Test Matrix (5 HLS × 5 TCs = 25 End-to-End TCs)
+## 2. Master Test Matrix (6 HLS × 5 TCs = 30 End-to-End TCs)
 
 | Scenario ID | High-Level Scenario (HLS) Title | Coverage Areas |
 | :--- | :--- | :--- |
@@ -29,6 +29,7 @@ Key technical criteria incorporated into every flow:
 | **HLS-03** | **Unified Game Library: Search, Filter, Sort & Backlog Roulette** | Library aggregation, live debounced search, platform pills, multi-criteria sorting, Backlog Roulette spinner |
 | **HLS-04** | **GamerCard Customization, Image Inlining & Export Engine** | Modal metrics, theme switching, Masterpiece art, PNG generation without blank spaces, Clipboard/Share fallback |
 | **HLS-05** | **Social Discovery, Public Profiles, Wishlist & Responsive UX** | Public profile & Spotify player, Friends directory & requests, Store deals, Wishlist lifecycle, Mobile drawer |
+| **HLS-06** | **Browse Games Catalog, Store Prices, Trailers & Game Details** | Trending catalog & search, Game details & Metascore, YouTube/MP4 trailers, Best Tracking Prices & Store Comparison, Price history & Wishlist toggle |
 
 ---
 
@@ -433,6 +434,70 @@ Key technical criteria incorporated into every flow:
 
 ---
 
+### HLS-06: Browse Games Catalog, Store Prices, Trailers & Game Details
+
+#### TC-06-01: Trending Catalog Load, Cover Artwork Rendering & Real-Time Search
+* **Priority:** High
+* **Description:** End-to-end verification of the `/games` discovery page: initial trending games load, cover image rendering, and live search filtering.
+* **Pre-conditions:** Clean browser session; backend `/games/landingpage` and `/games/search` endpoints are reachable.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/games`.
+  2. Wait for `LoadingScreen` and trending game cards to render.
+  3. Verify `"Explore Everything"` hero header and `"Top Trending Games"` section title are visible.
+  4. Verify cover `<img>` elements on trending cards finish loading (`img.complete === true`).
+  5. Enter `"The Witcher 3"` into the `"Search games..."` input and click `"Find"` (or press Enter).
+  6. Verify section heading updates to `"Search Results: The Witcher 3"` and matching game cards render with loaded artwork.
+* **Expected Result:** Catalog loads trending titles cleanly and live search returns matching games with rendered cover images.
+
+#### TC-06-02: Game Details Navigation, Metadata & Metascore Verification
+* **Priority:** High
+* **Description:** Verifies clicking a game card on `/browse` navigates to `/games/:id` and renders full game metadata, hero artwork, and Metascore.
+* **Pre-conditions:** User is on `/browse` with search results displayed.
+* **Step-by-Step Procedure:**
+  1. Search `"Elden Ring"` on `/browse` and wait for result cards to load.
+  2. Click on the `"Elden Ring"` game card.
+  3. Verify URL navigates to `/games/{id}?name=...`.
+  4. Wait for `LoadingScreen` and hero artwork images to load.
+  5. Verify game title (`<h1>`), release info, description, and `METASCORE` badge (when available) are displayed.
+* **Expected Result:** Game details page loads rich metadata and crisp hero artwork with zero broken states.
+
+#### TC-06-03: Game Trailer Playback Section & Launch Trailer Scroll
+* **Priority:** High
+* **Description:** Verifies that game trailers (YouTube embed iframe and/or RAWG MP4 video) render properly and the `"Launch Trailer"` CTA scrolls directly to the media section.
+* **Pre-conditions:** User is on a `/games/:id` details page for a title that has a trailer (e.g., `"Elden Ring"` or `"The Witcher 3"`).
+* **Step-by-Step Procedure:**
+  1. Locate the `"Launch Trailer"` button in the hero section.
+  2. Click `"Launch Trailer"` and verify smooth scroll to `#trailers-section`.
+  3. Inspect `#trailers-section`:
+     - Verify YouTube trailer `<iframe>` (`src` contains `youtube.com/embed`) or HTML5 `<video>` (`source[type='video/mp4']`) is present and visible.
+* **Expected Result:** Trailer section is accessible via one click and embeds a valid playable video source.
+
+#### TC-06-04: Best Tracking Prices, Historic Low & Store Comparison Links
+* **Priority:** Critical
+* **Description:** Verifies live multi-store deal aggregation on `/games/:id`, including featured active deal, Historic Low / 1-Year Low metrics, `"Secure Deal"` CTA, and `"Store Comparison"` list.
+* **Pre-conditions:** User is on `/games/:id` for a PC/multi-store title (e.g., `"The Witcher 3"`).
+* **Step-by-Step Procedure:**
+  1. Scroll to the `"Best Tracking Prices"` Deals Hub section.
+  2. Verify the featured deal card displays `"Active Tracker"`, current price (`$XX.XX` or `FREE`), and `"On Sale at {Store}"`.
+  3. Verify `"Historic Low"` and `"1-Year Low"` price metrics are displayed.
+  4. Verify the `"Secure Deal"` button is an external link (`target="_blank"` with valid `href`).
+  5. Verify `"Store Comparison"` lists additional storefront links when multiple deals are returned.
+* **Expected Result:** Users can compare real-time prices across digital storefronts and inspect historical lows accurately.
+
+#### TC-06-05: Price History Chart & Wishlist Toggle from Game Details
+* **Priority:** High
+* **Description:** Verifies the price history chart section renders on `/games/:id` and the `"Wishlist"` button responds appropriately for authenticated users.
+* **Pre-conditions:** User is logged in and on `/games/:id`.
+* **Step-by-Step Procedure:**
+  1. Navigate to `/games/:id` while authenticated.
+  2. Locate the `WishlistButton` in the hero actions bar.
+  3. Click the Wishlist button and verify toast feedback or toggled wishlist state (`In Wishlist` / `Add to Wishlist`).
+  4. Click again to restore initial state (keeping test data clean).
+  5. Verify the price history / deals container renders without runtime errors.
+* **Expected Result:** Wishlist state updates cleanly from the Game Details page and price tracking visuals remain intact.
+
+---
+
 ## 4. Test Execution Architecture
 
 ```
@@ -447,13 +512,15 @@ Website/
     │   ├── sync_page.py          # Steam, Xbox, PSN, Epic sync flows
     │   ├── library_page.py       # Game library, search, filters, sorting, roulette
     │   ├── gamercard_modal.py    # GamerCard modal, theme picker, inliner & PNG downloader
-    │   └── social_page.py        # Public profile, Spotify player, friends, wishlist
+    │   ├── social_page.py        # Public profile, Spotify player, friends, wishlist
+    │   └── browse_page.py        # Browse catalog search, store prices, trailers & game details
     └── tests/                    # Executable Test Suites
         ├── test_hls01_auth_otp.py
         ├── test_hls02_sync.py
         ├── test_hls03_library.py
         ├── test_hls04_gamercard.py
-        └── test_hls05_social.py
+        ├── test_hls05_social.py
+        └── test_hls06_browse.py
 ```
 
 ---

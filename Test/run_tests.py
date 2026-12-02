@@ -6,7 +6,7 @@ from config import Config
 
 def main():
     parser = argparse.ArgumentParser(description="GameHub Selenium Test Suite Runner")
-    parser.add_argument("--suite", choices=["auth", "sync", "library", "gamercard", "social", "all"], default="all", help="Target test suite")
+    parser.add_argument("--suite", choices=["auth", "sync", "library", "gamercard", "social", "browse", "all"], default="all", help="Target test suite")
     parser.add_argument("--browser", choices=["chrome", "edge"], default=Config.BROWSER, help="Browser selection")
     parser.add_argument("--headless", action="store_true", default=Config.HEADLESS, help="Run in headless background mode (default: visible browser)")
     parser.add_argument("--slow-mo", type=float, default=Config.SLOW_MO, help="Delay in seconds between UI actions (0 for max speed)")

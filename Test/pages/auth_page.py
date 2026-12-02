@@ -19,10 +19,11 @@ class AuthPage(BasePage):
     OTP_VERIFY_BTN = (By.XPATH, "//button[contains(., 'Verify OTP') or contains(., 'Verify')]")
     OTP_RESEND_BTN = (By.XPATH, "//button[contains(., 'Resend') or contains(., 'resend')]")
 
-    # Header / Navigation / Profile dropdown
+    # Header / Navigation / Profile dropdown (desktop + mobile fallback)
     NAVBAR_USER_AVATAR = (By.CSS_SELECTOR, "img[alt*='User'], img[alt*='Profile'], img[alt*='avatar'], [data-testid='user-avatar']")
     USER_PROFILE_BUTTON = (By.CSS_SELECTOR, "header div.hidden.lg\\:block.relative button")
-    LOGOUT_BTN = (By.XPATH, "//button[.//span[text()='Logout'] or contains(., 'Logout') or contains(., 'Sign Out')]")
+    MOBILE_MENU_BUTTON = (By.CSS_SELECTOR, "header div.lg\\:hidden button, header button.lg\\:hidden")
+    LOGOUT_BTN = (By.XPATH, "//button[.//span[text()='Logout'] or normalize-space(.)='Logout' or contains(., 'Sign Out')]")
 
     # --- Actions ---
     def open_signup(self):
@@ -62,12 +63,15 @@ class AuthPage(BasePage):
         return len(self.find_all(By.XPATH, "//a[contains(@href, 'library')] | //a[contains(@href, 'profile')]")) > 0
 
     def logout_user(self):
-        # Open user menu if present
-        try:
-            user_btns = self.find_all(*self.USER_PROFILE_BUTTON)
-            if user_btns:
-                user_btns[0].click()
-        except Exception:
-            pass
+        # Open desktop account dropdown if visible, otherwise open mobile hamburger menu
+        user_btns = [b for b in self.find_all(*self.USER_PROFILE_BUTTON, timeout=2) if b.is_displayed()]
+        if user_btns:
+            user_btns[0].click()
+            self.pace()
+        else:
+            mobile_btns = [b for b in self.find_all(*self.MOBILE_MENU_BUTTON, timeout=2) if b.is_displayed()]
+            if mobile_btns:
+                mobile_btns[0].click()
+                self.pace()
         self.click(*self.LOGOUT_BTN)
         return self

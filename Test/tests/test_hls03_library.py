@@ -38,6 +38,7 @@ class TestHLS03Library:
         WebDriverWait(authenticated_driver, 5, poll_frequency=0.05).until(
             lambda d: d.find_element(*lib.SEARCH_INPUT).get_attribute("value") == "zzznonexistentgame999"
         )
+        assert lib.find_visible(*lib.EMPTY_STATE).is_displayed(), "Library Empty state should appear for nonsense query"
         filtered_cards = lib.get_game_cards()
         assert len(filtered_cards) == 0, "Nonsense search query should match 0 game cards"
 
