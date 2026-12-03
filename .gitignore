@@ -13,6 +13,7 @@ Test/venv/
 Test/.pytest_cache/
 Test/screenshots/
 Test/reports/
+Test/doc_assets/
 Test/stress/apache-jmeter-*/
 Test/stress/results/
 Test/stress/*.tgz

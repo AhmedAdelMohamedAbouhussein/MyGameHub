@@ -30,10 +30,10 @@ class BrowsePage(BasePage):
     SECURE_DEAL_LINK = (By.XPATH, "//a[contains(., 'Secure Deal')]")
     STORE_COMPARISON_HEADING = (By.XPATH, "//h3[contains(., 'Store Comparison')]")
 
-    # Wishlist button & store-selector dropdown on Game Details
+    # Wishlist button & store-selector dropdown on Game Details ('Add to Wishlist' or 'Target Acquired')
     WISHLIST_BTN = (
         By.XPATH,
-        "//button[contains(., 'Wishlist') or contains(@aria-label, 'Wishlist') or contains(@title, 'Wishlist')]",
+        "//button[contains(., 'Wishlist') or contains(., 'Target Acquired') or contains(., 'TARGET ACQUIRED') or contains(@aria-label, 'Wishlist') or contains(@title, 'Wishlist')]",
     )
     WISHLIST_DROPDOWN_HEADER = (By.XPATH, "//*[contains(text(), 'Track Specific Stores')]")
     WISHLIST_SUBMIT_BTN = (

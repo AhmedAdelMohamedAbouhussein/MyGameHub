@@ -43,11 +43,14 @@ class TestHLS07KnownGaps:
         auth = AuthPage(driver, base_url)
         auth.open("nonexistent-page-404")
 
-        not_found_headings = auth.find_all(
-            By.XPATH,
-            "//*[contains(text(), '404') or contains(text(), 'Page Not Found') or contains(text(), 'Not Found')]",
-            timeout=2,
-        )
+        not_found_headings = [
+            el for el in auth.find_all(
+                By.XPATH,
+                "//h1[contains(., '404') or contains(., 'Page Not Found') or contains(., 'Not Found')] | //h2[contains(., '404') or contains(., 'Page Not Found')]",
+                timeout=2,
+            )
+            if el.is_displayed()
+        ]
         assert len(not_found_headings) > 0, (
             "QA Bug: App.jsx has no catch-all '*' route; unknown URLs render a blank screen instead of a 404 page"
         )
