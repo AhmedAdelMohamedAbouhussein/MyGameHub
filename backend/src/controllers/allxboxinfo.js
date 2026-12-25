@@ -4,12 +4,10 @@ import http from "http";
 import https from "https";
 
 import config from "../config/env.js";
-import redisClient from "../config/redis.js";
 import { uploadImageFromUrl } from "../utils/imageUpload.js";
 import logger from "../utils/logger.js";
 import { hashId } from "../utils/logSanitize.js";
-
-const RAWG_API_KEY = config.rawg?.apiKey
+import { getRawgGameCover } from "../utils/rawgCover.js";
 
 // Concurrency limits
 const ACHIEVEMENT_CONCURRENCY = 10;
@@ -205,61 +203,6 @@ export async function getXboxAchievements(xuid, titleId, userHash, xstsToken) {
 
 
 
-const RAWG_CONCURRENCY = 10;
-const rawgLimit = pLimit(RAWG_CONCURRENCY);
-
-/**
- * Fetch game cover from RAWG API (with Redis caching)
- */
-async function getRawgGameCover(gameName, platformSlug = null) {
-    if (!gameName || !RAWG_API_KEY) return null;
-    const cacheKey = `game:cover:${gameName.toLowerCase().trim()}`;
-
-    try {
-        if (redisClient?.isReady) {
-            const cached = await redisClient.get(cacheKey);
-            if (cached) return cached;
-        }
-    } catch (e) {
-        // Cache miss / error — proceed to fetch
-    }
-
-    try {
-        const res = await axiosClient.get(`https://api.rawg.io/api/games`, {
-            params: {
-                key: RAWG_API_KEY,
-                search: gameName,
-                page_size: 5 // fetch a few results to improve matching
-            }
-        });
-
-        if (!res.data.results || res.data.results.length === 0) return null;
-
-        // Try to find the best match by name (case-insensitive)
-        const match = res.data.results.find(game => {
-            const nameMatch = game.name.toLowerCase() === gameName.toLowerCase();
-            if (!platformSlug) return nameMatch;
-            // Check if platform matches
-            const platformMatch = game.platforms?.some(p => p.platform.slug === platformSlug);
-            return nameMatch && platformMatch;
-        }) || res.data.results[0]; // fallback to first if no exact match
-
-        const coverUrl = match?.background_image || null;
-        if (coverUrl && redisClient?.isReady) {
-            try {
-                await redisClient.set(cacheKey, coverUrl, { EX: 60 * 60 * 24 * 7 }); // Cache 7 days
-            } catch (e) {
-                // Ignore cache write error
-            }
-        }
-        return coverUrl;
-
-    } catch (err) {
-        logger.warn({ gameName, err: err.message }, 'RAWG image fetch failed');
-        return null;
-    }
-}
-
 /**
  * Enrich games with achievements (parallel, no cache)
  */
@@ -281,7 +224,7 @@ export async function enrichOwnedGamesWithAchievements(xuid, games, userHash, xs
                         : 0;
 
                     // Get RAWG cover image with fallback to Xbox native image
-                    const rawgCover = await rawgLimit(() => getRawgGameCover(game.gameName));
+                    const rawgCover = await getRawgGameCover(game.gameName);
                     const coverImage = rawgCover || game.coverImage || null;
 
                     return { ...game, achievements, progress, coverImage };

@@ -13,6 +13,7 @@ import pLimit from "p-limit";
 import { uploadImageFromUrl } from "../utils/imageUpload.js";
 import logger from "../utils/logger.js";
 import { hashId } from "../utils/logSanitize.js";
+import { getRawgGameCover } from "../utils/rawgCover.js";
 
 // Global TCP keep-alive + 8s socket timeout (same as Steam/Xbox)
 const agent = {
@@ -122,24 +123,27 @@ export const getAllOwnedGames = async (authorization) => {
                         earnedTrophies.trophies
                     );
 
+                    const coverImage = await resolvePsnCoverImage(title.trophyTitleName, title.trophyTitleIconUrl);
+
                     return {
                         gameName: title.trophyTitleName,
                         gameId: title.npCommunicationId,
                         platform: "PSN",
                         progress: title.progress,
-                        coverImage: title.trophyTitleIconUrl,
+                        coverImage,
                         achievements: mergedTrophies,
                         hoursPlayed: null,
                         lastPlayed: title.lastUpdatedDateTime ? new Date(title.lastUpdatedDateTime) : null,
                     };
                 } catch (gameErr) {
                     logger.warn({ gameId: title.npCommunicationId, gameName: title.trophyTitleName, err: gameErr.message }, 'PSN trophy fetch failed for game, skipping trophies');
+                    const coverImage = await resolvePsnCoverImage(title.trophyTitleName, title.trophyTitleIconUrl);
                     return {
                         gameName: title.trophyTitleName,
                         gameId: title.npCommunicationId,
                         platform: "PSN",
                         progress: title.progress || 0,
-                        coverImage: title.trophyTitleIconUrl,
+                        coverImage,
                         achievements: [],
                         hoursPlayed: null,
                         lastPlayed: title.lastUpdatedDateTime ? new Date(title.lastUpdatedDateTime) : null,
@@ -153,6 +157,21 @@ export const getAllOwnedGames = async (authorization) => {
 };
 
 // ---------------- Helper Functions ----------------
+
+const resolvePsnCoverImage = async (gameName, iconUrl) => {
+    const normalizedUrl = typeof iconUrl === "string" && iconUrl.trim()
+        ? iconUrl.trim().replace(/^http:\/\//i, "https://")
+        : null;
+
+    // PS5 trophy icons on psnobj.prod.dl.playstation.net often fail to load in browsers;
+    // fall back to RAWG when missing or served from psnobj.
+    if (!normalizedUrl || normalizedUrl.includes("psnobj.prod.dl.playstation.net")) {
+        const rawgCover = await getRawgGameCover(gameName);
+        if (rawgCover) return rawgCover;
+    }
+
+    return normalizedUrl;
+};
 
 const mergeTrophyLists = (titleTrophies, earnedTrophies) => {
     const merged = [];
