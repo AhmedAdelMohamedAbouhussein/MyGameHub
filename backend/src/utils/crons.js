@@ -422,7 +422,9 @@ export const startTokenRefreshCron = () => {
                             { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
                         );
 
-                        account.refreshToken = tokenRes.data.refresh_token;
+                        if (tokenRes.data.refresh_token) {
+                            account.refreshToken = tokenRes.data.refresh_token;
+                        }
                         // Microsoft's refresh_token lasts 90 days on server apps
                         account.expiresAt = new Date(Date.now() + (90 * 24 * 60 * 60 * 1000) - (24 * 60 * 60 * 1000));
                         account.tokenStatus = 'active';
@@ -470,9 +472,8 @@ export const startTokenRefreshCron = () => {
                 }
 
                 if (userModified) {
-                    await User.findByIdAndUpdate(user._id, {
-                        $set: { linkedAccounts: user.linkedAccounts }
-                    }, { runValidators: false });
+                    user.markModified('linkedAccounts');
+                    await user.save({ validateBeforeSave: false });
                 }
             }
 

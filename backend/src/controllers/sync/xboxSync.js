@@ -138,6 +138,7 @@ export async function xboxReturn(req, res) {
             refreshToken: msRefreshToken,
             expiresAt: xboxTokenExpiresAt,
             lastSync: new Date(),
+            tokenStatus: 'active',
             avatar: avatar,
             originalAvatarUrl: originalAvatarUrl
         };
@@ -275,9 +276,8 @@ export async function xboxReturn(req, res) {
             friendBulkOps.length > 0 ? Friendship.bulkWrite(friendBulkOps, { ordered: false }) : Promise.resolve()
         ]);
 
-        await userModel.findByIdAndUpdate(userId, {
-            $set: { linkedAccounts: dbUser.linkedAccounts }
-        }, { runValidators: false });
+        dbUser.markModified('linkedAccounts');
+        await dbUser.save({ validateBeforeSave: false });
 
         res.redirect(`${APP_FRONTEND_URL}/library`)
 

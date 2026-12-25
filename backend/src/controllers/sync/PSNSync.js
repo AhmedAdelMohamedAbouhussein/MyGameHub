@@ -53,6 +53,7 @@ export const PSNloginWithNpsso = async (req, res, next) => {
             refreshToken: PSNRefreshToken,
             expiresAt: PSNTokenExpiresAt,
             lastSync: new Date(),
+            tokenStatus: 'active',
             avatar: avatar,
             originalAvatarUrl: originalAvatarUrl
         };
@@ -184,9 +185,8 @@ export const PSNloginWithNpsso = async (req, res, next) => {
             friendBulkOps.length > 0 ? Friendship.bulkWrite(friendBulkOps, { ordered: false }) : Promise.resolve()
         ]);
 
-        await userModel.findByIdAndUpdate(userId, {
-            $set: { linkedAccounts: dbUser.linkedAccounts }
-        }, { runValidators: false });
+        dbUser.markModified('linkedAccounts');
+        await dbUser.save({ validateBeforeSave: false });
 
         logger.info({ userId: hashId(userId) }, 'PSN multi-account sync completed');
         res.status(200).json({ message: "PSN synced successfully" });

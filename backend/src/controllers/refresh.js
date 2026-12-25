@@ -38,7 +38,6 @@ export const refreshOwnedGames = async (req, res, next) => {
                     const ownedGames = await getOwnedGames(account.accountId);
                     const gamesWithAchievements = await getUserAchievements(account.accountId, ownedGames);
                     await updateNormalizedGames(userId, gamesWithAchievements, account, "Steam");
-                    hasChanges = true;
                 } catch (error) {
                     logger.error({
                         message: error.message,
@@ -54,10 +53,11 @@ export const refreshOwnedGames = async (req, res, next) => {
         const xboxAccounts = linkedAccounts.get("Xbox") || [];
         for (const account of xboxAccounts) {
             if (account.tokenStatus === 'invalid') {
-                errors.push({ platform: 'Xbox', account: account.accountId, requiresReauth: true, message: 'Session expired' });
+                errors.push({ platform: 'Xbox', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/xbox', message: 'Session expired' });
                 continue;
             }
             refreshTasks.push((async () => {
+                let accessToken;
                 try {
                     // Token refresh
                     const tokenRes = await axios.post("https://login.live.com/oauth20_token.srf", new URLSearchParams({
@@ -68,12 +68,32 @@ export const refreshOwnedGames = async (req, res, next) => {
                         redirect_uri: config.xboxRedirectURL,
                     }), { headers: { "Content-Type": "application/x-www-form-urlencoded" } });
 
-                    account.refreshToken = tokenRes.data.refresh_token;
+                    if (tokenRes.data.refresh_token) {
+                        account.refreshToken = tokenRes.data.refresh_token;
+                    }
                     account.expiresAt = new Date(Date.now() + (90 * 24 * 60 * 60 * 1000) - (24 * 60 * 60 * 1000));
                     account.tokenStatus = 'active';
+                    accessToken = tokenRes.data.access_token;
+                    hasChanges = true;
+                } catch (error) {
+                    if (isOAuthAuthFailure(error)) {
+                        account.tokenStatus = 'invalid';
+                        hasChanges = true;
+                        errors.push({ platform: 'Xbox', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/xbox' });
+                    } else {
+                        logger.error({
+                            message: error.message,
+                            status: error.response?.status,
+                            accountId: hashId(account.accountId)
+                        }, 'Xbox token refresh error');
+                        errors.push({ platform: 'Xbox', account: account.accountId, message: error.message });
+                    }
+                    return;
+                }
 
+                try {
                     const userAuthRes = await axios.post("https://user.auth.xboxlive.com/user/authenticate", {
-                        Properties: { AuthMethod: "RPS", SiteName: "user.auth.xboxlive.com", RpsTicket: `d=${tokenRes.data.access_token}` },
+                        Properties: { AuthMethod: "RPS", SiteName: "user.auth.xboxlive.com", RpsTicket: `d=${accessToken}` },
                         RelyingParty: "http://auth.xboxlive.com", TokenType: "JWT"
                     });
 
@@ -88,20 +108,13 @@ export const refreshOwnedGames = async (req, res, next) => {
                     const noAchGames = await getXboxOwnedGames(account.accountId, userHash, xstsToken);
                     const games = await enrichOwnedGamesWithAchievements(account.accountId, noAchGames, userHash, xstsToken);
                     await updateNormalizedGames(userId, games, account, "Xbox");
-                    hasChanges = true;
                 } catch (error) {
-                    if (isOAuthAuthFailure(error)) {
-                        account.tokenStatus = 'invalid';
-                        hasChanges = true;
-                        errors.push({ platform: 'Xbox', account: account.accountId, requiresReauth: true });
-                    } else {
-                        logger.error({
-                            message: error.message,
-                            status: error.response?.status,
-                            accountId: hashId(account.accountId)
-                        }, 'Xbox refresh error');
-                        errors.push({ platform: 'Xbox', account: account.accountId, message: error.message });
-                    }
+                    logger.error({
+                        message: error.message,
+                        status: error.response?.status,
+                        accountId: hashId(account.accountId)
+                    }, 'Xbox refresh error');
+                    errors.push({ platform: 'Xbox', account: account.accountId, message: error.message });
                 }
             })());
         }
@@ -110,7 +123,7 @@ export const refreshOwnedGames = async (req, res, next) => {
         const psnAccounts = linkedAccounts.get("PSN") || [];
         for (const account of psnAccounts) {
             if (account.tokenStatus === 'invalid') {
-                errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true });
+                errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/psn' });
                 continue;
             }
             refreshTasks.push((async () => {
@@ -119,15 +132,15 @@ export const refreshOwnedGames = async (req, res, next) => {
                     if (updatedAuth.refreshToken) account.refreshToken = updatedAuth.refreshToken;
                     account.expiresAt = new Date(Date.now() + ((updatedAuth.refreshTokenExpiresIn || 4752000) * 1000) - (24 * 60 * 60 * 1000));
                     account.tokenStatus = 'active';
+                    hasChanges = true;
 
                     const games = await getAllOwnedGames(updatedAuth);
                     await updateNormalizedGames(userId, games, account, "PSN");
-                    hasChanges = true;
                 } catch (error) {
                     if (isOAuthAuthFailure(error)) {
                         account.tokenStatus = 'invalid';
                         hasChanges = true;
-                        errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true });
+                        errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/psn' });
                     } else {
                         logger.error({
                             message: error.message,
@@ -143,13 +156,11 @@ export const refreshOwnedGames = async (req, res, next) => {
         // Execute all refresh tasks in parallel
         if (refreshTasks.length > 0) {
             await Promise.all(refreshTasks);
-            hasChanges = true;
         }
 
         if (hasChanges) {
-            await userModel.findByIdAndUpdate(userId, {
-                $set: { linkedAccounts: dbUser.linkedAccounts }
-            }, { runValidators: false });
+            dbUser.markModified('linkedAccounts');
+            await dbUser.save({ validateBeforeSave: false });
         }
 
         return res.status(200).json({
