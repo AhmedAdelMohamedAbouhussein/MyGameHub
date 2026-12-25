@@ -35,20 +35,15 @@ function formatPlaytime(minutes) {
 }
 
 async function resolveSteamCoverImage(appid, gameName) {
-    const candidates = [
-        `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`,
-        `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/header.jpg`,
-    ];
+    const akamaiUrl = `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/header.jpg`;
 
-    for (const url of candidates) {
-        try {
-            const res = await axiosClient.head(url, { timeout: 4000 });
-            if (res.status >= 200 && res.status < 400) {
-                return url;
-            }
-        } catch {
-            // Try next candidate
+    try {
+        const res = await axiosClient.head(akamaiUrl, { timeout: 4000 });
+        if (res.status >= 200 && res.status < 400) {
+            return akamaiUrl;
         }
+    } catch {
+        // Akamai 404/error — fall back to RAWG
     }
 
     return await getRawgGameCover(gameName);
