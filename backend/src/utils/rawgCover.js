@@ -24,8 +24,20 @@ export function getRawgGameCover(gameName, platformSlug = null) {
     return rawgLimit(() => fetchRawgGameCover(gameName, platformSlug));
 }
 
+function normalizeTitle(title) {
+    return String(title || "")
+        .toLowerCase()
+        .replace(/[’‘]/g, "'")
+        .replace(/[®™©]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
 async function fetchRawgGameCover(gameName, platformSlug = null) {
-    const cacheKey = `game:cover:${gameName.toLowerCase().trim()}`;
+    const normalizedQuery = normalizeTitle(gameName);
+    if (!normalizedQuery) return null;
+    const cacheKey = `game:cover:v2:${normalizedQuery}`;
 
     try {
         if (redisClient?.isReady) {
@@ -41,18 +53,20 @@ async function fetchRawgGameCover(gameName, platformSlug = null) {
             params: {
                 key: RAWG_API_KEY,
                 search: gameName,
-                page_size: 5
+                search_precise: true,
+                page_size: 10
             }
         });
 
         if (!res.data.results || res.data.results.length === 0) return null;
 
-        const match = res.data.results.find(game => {
-            const nameMatch = game.name.toLowerCase() === gameName.toLowerCase();
-            if (!platformSlug) return nameMatch;
-            const platformMatch = game.platforms?.some(p => p.platform.slug === platformSlug);
-            return nameMatch && platformMatch;
-        }) || res.data.results[0];
+        const exactMatches = res.data.results.filter(
+            game => normalizeTitle(game.name) === normalizedQuery
+        );
+
+        const match = (platformSlug
+            ? exactMatches.find(game => game.platforms?.some(p => p.platform.slug === platformSlug))
+            : null) || exactMatches[0] || null;
 
         const coverUrl = match?.background_image || null;
         if (coverUrl && redisClient?.isReady) {

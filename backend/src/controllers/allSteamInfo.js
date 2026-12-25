@@ -35,15 +35,33 @@ function formatPlaytime(minutes) {
 }
 
 async function resolveSteamCoverImage(appid, gameName) {
-    const akamaiUrl = `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/header.jpg`;
+    const candidates = [
+        `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/header.jpg`,
+        `https://cdn.akamai.steamstatic.com/steam/apps/${appid}/header.jpg`,
+    ];
+
+    for (const url of candidates) {
+        try {
+            const res = await axiosClient.head(url, { timeout: 4000 });
+            if (res.status >= 200 && res.status < 400) {
+                return url;
+            }
+        } catch {
+            // Try next CDN
+        }
+    }
 
     try {
-        const res = await axiosClient.head(akamaiUrl, { timeout: 4000 });
-        if (res.status >= 200 && res.status < 400) {
-            return akamaiUrl;
+        const res = await axiosClient.get("https://store.steampowered.com/api/appdetails", {
+            params: { appids: appid, filters: "basic" },
+            timeout: 4000,
+        });
+        const headerImage = res.data?.[String(appid)]?.data?.header_image;
+        if (typeof headerImage === "string" && headerImage.trim() && !headerImage.includes("shared.fastly.steamstatic.com")) {
+            return headerImage.trim();
         }
     } catch {
-        // Akamai 404/error — fall back to RAWG
+        // Ignore store appdetails error and fall back to RAWG
     }
 
     return await getRawgGameCover(gameName);
