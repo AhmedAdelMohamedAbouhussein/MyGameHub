@@ -57,7 +57,7 @@ async function resolveSteamCoverImage(appid, gameName) {
             timeout: 4000,
         });
         const headerImage = res.data?.[String(appid)]?.data?.header_image;
-        if (typeof headerImage === "string" && headerImage.trim() && !headerImage.includes("shared.fastly.steamstatic.com")) {
+        if (typeof headerImage === "string" && headerImage.trim()) {
             return headerImage.trim();
         }
     } catch {
