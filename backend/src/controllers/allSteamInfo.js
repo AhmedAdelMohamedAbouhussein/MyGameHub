@@ -7,6 +7,7 @@ import config from "../config/env.js";
 import { uploadImageFromUrl } from "../utils/imageUpload.js"
 import logger from "../utils/logger.js";
 import { hashId } from "../utils/logSanitize.js";
+import { getRawgGameCover } from "../utils/rawgCover.js";
 
 const STEAM_API_KEY = config.steam.apiKey;
 
@@ -33,6 +34,26 @@ function formatPlaytime(minutes) {
     return `${hours}h ${mins}m ${secs}s`;
 }
 
+async function resolveSteamCoverImage(appid, gameName) {
+    const candidates = [
+        `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`,
+        `https://steamcdn-a.akamaihd.net/steam/apps/${appid}/header.jpg`,
+    ];
+
+    for (const url of candidates) {
+        try {
+            const res = await axiosClient.head(url, { timeout: 4000 });
+            if (res.status >= 200 && res.status < 400) {
+                return url;
+            }
+        } catch {
+            // Try next candidate
+        }
+    }
+
+    return await getRawgGameCover(gameName);
+}
+
 /**
  * Fetch owned games
  */
@@ -51,18 +72,22 @@ export async function getOwnedGames(steamId) {
 
     if (!response?.games || response.games.length === 0) return [];
 
-    return response.games.map((game) => ({
-        gameName: game.name,
-        gameId: game.appid,
-        platform: "steam",
-        hoursPlayed: formatPlaytime(game.playtime_forever),
-        coverImage: `https://steamcdn-a.akamaihd.net/steam/apps/${game.appid}/header.jpg`,
-        achievements: [],
-        progress: null,
-        lastPlayed: game.rtime_last_played && game.rtime_last_played !== 0
-            ? new Date(game.rtime_last_played * 1000)
-            : null,
-    }));
+    return await Promise.all(
+        response.games.map((game) =>
+            achievementLimit(async () => ({
+                gameName: game.name,
+                gameId: game.appid,
+                platform: "steam",
+                hoursPlayed: formatPlaytime(game.playtime_forever),
+                coverImage: await resolveSteamCoverImage(game.appid, game.name),
+                achievements: [],
+                progress: null,
+                lastPlayed: game.rtime_last_played && game.rtime_last_played !== 0
+                    ? new Date(game.rtime_last_played * 1000)
+                    : null,
+            }))
+        )
+    );
 }
 
 /**
