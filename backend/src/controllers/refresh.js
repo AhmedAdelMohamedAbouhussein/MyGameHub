@@ -145,16 +145,24 @@ export const refreshOwnedGames = async (req, res, next) => {
                         account.tokenStatus = 'invalid';
                         hasChanges = true;
                         errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/psn' });
+                    } else if (isHtmlResponseError(error)) {
+                        logger.warn({
+                            message: error.message,
+                            accountId: hashId(account.accountId)
+                        }, 'PSN refresh returned HTML after retries, prompting user to re-sync');
+                        errors.push({
+                            platform: 'PSN',
+                            account: account.accountId,
+                            requiresReauth: true,
+                            resyncUrl: '/library/sync/psn'
+                        });
                     } else {
-                        const cleanMessage = isHtmlResponseError(error)
-                            ? 'PlayStation Network is temporarily unavailable. Please try again shortly.'
-                            : error.message;
                         logger.error({
                             message: error.message,
                             status: error.response?.status,
                             accountId: hashId(account.accountId)
                         }, 'PSN refresh error');
-                        errors.push({ platform: 'PSN', account: account.accountId, message: cleanMessage });
+                        errors.push({ platform: 'PSN', account: account.accountId, message: error.message });
                     }
                 }
             })());
