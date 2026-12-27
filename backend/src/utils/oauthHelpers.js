@@ -55,3 +55,43 @@ export function needsRenewal(expiresAt, daysBeforeExpiry) {
     const msUntilExpiry = new Date(expiresAt).getTime() - Date.now();
     return msUntilExpiry < daysBeforeExpiry * 24 * 60 * 60 * 1000;
 }
+
+/**
+ * Returns true if a stored token should be rotated based on age (every `intervalDays`
+ * since `lastSync`) or if it is within `minDaysRemaining` of `expiresAt`.
+ */
+export function needsRotationEveryDays(lastSync, expiresAt, intervalDays = 14, minDaysRemaining = 7) {
+    if (!lastSync) return true;
+    const msSinceSync = Date.now() - new Date(lastSync).getTime();
+    if (msSinceSync >= intervalDays * 24 * 60 * 60 * 1000) return true;
+    return needsRenewal(expiresAt, minDaysRemaining);
+}
+
+/**
+ * Returns true if an error looks like an HTML response instead of JSON
+ * (e.g. Sony / CDN maintenance or rate-limit page).
+ */
+export function isHtmlResponseError(err) {
+    const msg = (err?.message || '').toLowerCase();
+    return err instanceof SyntaxError || msg.includes('<!doctype') || msg.includes('<html') || msg.includes('not valid json');
+}
+
+/**
+ * Retries a PSN token refresh on transient errors (e.g. Sony returning HTML),
+ * failing fast on permanent OAuth auth failures.
+ */
+export async function refreshPsnAuthWithRetry(exchangeFn, refreshToken, retries = 2) {
+    let lastErr;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            return await exchangeFn(refreshToken);
+        } catch (err) {
+            lastErr = err;
+            if (isOAuthAuthFailure(err) || attempt === retries) {
+                throw err;
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+    }
+    throw lastErr;
+}

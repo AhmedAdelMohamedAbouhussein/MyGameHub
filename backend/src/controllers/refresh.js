@@ -10,7 +10,7 @@ import { getOwnedGames, getUserAchievements } from "./allSteamInfo.js";
 import { getXboxOwnedGames, enrichOwnedGamesWithAchievements } from "./allxboxinfo.js";
 import { exchangeRefreshTokenForAuthTokens } from "psn-api";
 import { getAllOwnedGames } from "./allPSNInfo.js"
-import { isOAuthAuthFailure } from "../utils/oauthHelpers.js";
+import { isOAuthAuthFailure, isHtmlResponseError, refreshPsnAuthWithRetry } from "../utils/oauthHelpers.js";
 
 export const refreshOwnedGames = async (req, res, next) => {
     try {
@@ -73,6 +73,8 @@ export const refreshOwnedGames = async (req, res, next) => {
                     }
                     account.expiresAt = new Date(Date.now() + (90 * 24 * 60 * 60 * 1000) - (24 * 60 * 60 * 1000));
                     account.tokenStatus = 'active';
+                    account.lastExpiredReminderAt = null;
+                    account.lastSync = new Date();
                     accessToken = tokenRes.data.access_token;
                     hasChanges = true;
                 } catch (error) {
@@ -128,10 +130,12 @@ export const refreshOwnedGames = async (req, res, next) => {
             }
             refreshTasks.push((async () => {
                 try {
-                    const updatedAuth = await exchangeRefreshTokenForAuthTokens(account.refreshToken);
+                    const updatedAuth = await refreshPsnAuthWithRetry(exchangeRefreshTokenForAuthTokens, account.refreshToken);
                     if (updatedAuth.refreshToken) account.refreshToken = updatedAuth.refreshToken;
                     account.expiresAt = new Date(Date.now() + ((updatedAuth.refreshTokenExpiresIn || 4752000) * 1000) - (24 * 60 * 60 * 1000));
                     account.tokenStatus = 'active';
+                    account.lastExpiredReminderAt = null;
+                    account.lastSync = new Date();
                     hasChanges = true;
 
                     const games = await getAllOwnedGames(updatedAuth);
@@ -142,12 +146,15 @@ export const refreshOwnedGames = async (req, res, next) => {
                         hasChanges = true;
                         errors.push({ platform: 'PSN', account: account.accountId, requiresReauth: true, resyncUrl: '/library/sync/psn' });
                     } else {
+                        const cleanMessage = isHtmlResponseError(error)
+                            ? 'PlayStation Network is temporarily unavailable. Please try again shortly.'
+                            : error.message;
                         logger.error({
                             message: error.message,
                             status: error.response?.status,
                             accountId: hashId(account.accountId)
                         }, 'PSN refresh error');
-                        errors.push({ platform: 'PSN', account: account.accountId, message: error.message });
+                        errors.push({ platform: 'PSN', account: account.accountId, message: cleanMessage });
                     }
                 }
             })());

@@ -55,12 +55,20 @@ function LibraryPage() {
   } = useMutation({
     mutationFn: refreshOwnedGames,
     onSuccess: (data) => {
+      const allErrors = data?.errors || [];
       // Surface any requiresReauth errors as persistent banners
-      const authErrors = (data?.errors || []).filter(e => e.requiresReauth);
+      const authErrors = allErrors.filter(e => e.requiresReauth);
+      const transientErrors = allErrors.filter(e => !e.requiresReauth);
+
       if (authErrors.length > 0) {
         setReauthErrors(authErrors);
         toast.warning(`${authErrors.map(e => e.platform).join(' & ')} session${authErrors.length > 1 ? 's' : ''} expired — re-sync required.`);
-      } else {
+      }
+      if (transientErrors.length > 0) {
+        const platforms = [...new Set(transientErrors.map(e => e.platform))].join(' & ');
+        toast.warning(`${platforms} refresh failed: ${transientErrors[0].message || 'Please try again shortly.'}`);
+      }
+      if (allErrors.length === 0) {
         toast.success("Library refreshed successfully!");
       }
       queryClient.invalidateQueries({ queryKey: ["ownedGames"] });

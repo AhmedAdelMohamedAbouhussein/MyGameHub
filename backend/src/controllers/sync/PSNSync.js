@@ -54,6 +54,7 @@ export const PSNloginWithNpsso = async (req, res, next) => {
             expiresAt: PSNTokenExpiresAt,
             lastSync: new Date(),
             tokenStatus: 'active',
+            lastExpiredReminderAt: null,
             avatar: avatar,
             originalAvatarUrl: originalAvatarUrl
         };

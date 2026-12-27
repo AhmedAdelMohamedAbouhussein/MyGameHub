@@ -9,7 +9,7 @@ import { maskEmail, hashId } from './logSanitize.js';
 import { generatePriceDropEmail, generateConsolidatedPriceDropEmail, generateAccountPurgedEmail, generateAdminReportEmail, generateTokenExpiredEmail } from './emailTemplates.js';
 import { sendEmail } from './emailSender.js';
 import { exchangeRefreshTokenForAuthTokens } from 'psn-api';
-import { isOAuthAuthFailure, needsRenewal } from './oauthHelpers.js';
+import { isOAuthAuthFailure, needsRotationEveryDays, refreshPsnAuthWithRetry } from './oauthHelpers.js';
 
 const ITAD_API_KEY = config.iTAD.apiKey;
 
@@ -301,6 +301,30 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  * tokenStatus: 'invalid', creates an in-app notification, and emails the user.
  * Sequential processing with 150ms gaps between OAuth calls avoids rate limits.
  */
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function maybeSendExpiredReminder({ account, user, platform, label, resyncPath }) {
+    const msSinceReminder = account.lastExpiredReminderAt
+        ? Date.now() - new Date(account.lastExpiredReminderAt).getTime()
+        : Infinity;
+
+    if (msSinceReminder < SEVEN_DAYS_MS) return false;
+
+    try {
+        await sendEmail({
+            from: '"GameHub" <noreply@my-gamehub.com>',
+            to: user.email,
+            subject: `⚠️ Reminder: Your ${label} session has expired — Re-sync required`,
+            html: generateTokenExpiredEmail(user.name, platform, `${config.frontendUrl || 'http://localhost:5173'}${resyncPath}`)
+        });
+        account.lastExpiredReminderAt = new Date();
+        return true;
+    } catch (mailErr) {
+        logger.error({ err: mailErr, email: maskEmail(user.email) }, `[Cron:TokenRefresh] ${platform} reminder email failed`);
+        return false;
+    }
+}
+
 export const startTokenRefreshCron = () => {
     // 0 3 * * * = 3:00 AM every day
     cron.schedule('0 3 * * *', async () => {
@@ -332,16 +356,22 @@ export const startTokenRefreshCron = () => {
                 for (let i = 0; i < psnAccounts.length; i++) {
                     const account = psnAccounts[i];
                     if (!account.refreshToken) continue;
+                    if (account.tokenStatus === 'invalid') {
+                        if (await maybeSendExpiredReminder({ account, user, platform: 'PSN', label: 'PlayStation', resyncPath: '/library/sync/psn' })) {
+                            userModified = true;
+                        }
+                        continue;
+                    }
 
-                    // PSN ~60 day lifetime — renew when within 20 days
-                    if (!needsRenewal(account.expiresAt, 20)) {
+                    // Rotate PSN token every 14 days (or within 7 days of expiry)
+                    if (!needsRotationEveryDays(account.lastSync, account.expiresAt, 14)) {
                         logger.debug({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] PSN token OK, skipping');
                         continue;
                     }
 
                     logger.debug({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] Renewing PSN token');
                     try {
-                        const updatedAuth = await exchangeRefreshTokenForAuthTokens(account.refreshToken);
+                        const updatedAuth = await refreshPsnAuthWithRetry(exchangeRefreshTokenForAuthTokens, account.refreshToken);
 
                         // psn-api sometimes omits a new refreshToken — keep old one if so
                         if (updatedAuth.refreshToken) {
@@ -352,6 +382,7 @@ export const startTokenRefreshCron = () => {
                         const expiresInSec = updatedAuth.refreshTokenExpiresIn || (55 * 24 * 60 * 60);
                         account.expiresAt = new Date(Date.now() + (expiresInSec * 1000) - (24 * 60 * 60 * 1000));
                         account.tokenStatus = 'active';
+                        account.lastExpiredReminderAt = null;
                         account.lastSync = new Date();
                         userModified = true;
                         logger.debug({ accountId: hashId(account.accountId), expiresAt: account.expiresAt }, '[Cron:TokenRefresh] PSN token renewed');
@@ -359,6 +390,7 @@ export const startTokenRefreshCron = () => {
                         if (isOAuthAuthFailure(err)) {
                             logger.warn({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] PSN auth failure, marking invalid');
                             account.tokenStatus = 'invalid';
+                            account.lastExpiredReminderAt = new Date();
                             userModified = true;
 
                             try {
@@ -401,9 +433,15 @@ export const startTokenRefreshCron = () => {
                 for (let i = 0; i < xboxAccounts.length; i++) {
                     const account = xboxAccounts[i];
                     if (!account.refreshToken) continue;
+                    if (account.tokenStatus === 'invalid') {
+                        if (await maybeSendExpiredReminder({ account, user, platform: 'Xbox', label: 'Xbox', resyncPath: '/library/sync/xbox' })) {
+                            userModified = true;
+                        }
+                        continue;
+                    }
 
-                    // Xbox ~90 day lifetime — renew when within 25 days
-                    if (!needsRenewal(account.expiresAt, 25)) {
+                    // Rotate Xbox token every 14 days (or within 7 days of expiry)
+                    if (!needsRotationEveryDays(account.lastSync, account.expiresAt, 14)) {
                         logger.debug({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] Xbox token OK, skipping');
                         continue;
                     }
@@ -428,6 +466,7 @@ export const startTokenRefreshCron = () => {
                         // Microsoft's refresh_token lasts 90 days on server apps
                         account.expiresAt = new Date(Date.now() + (90 * 24 * 60 * 60 * 1000) - (24 * 60 * 60 * 1000));
                         account.tokenStatus = 'active';
+                        account.lastExpiredReminderAt = null;
                         account.lastSync = new Date();
                         userModified = true;
                         logger.debug({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] Xbox token renewed');
@@ -435,6 +474,7 @@ export const startTokenRefreshCron = () => {
                         if (isOAuthAuthFailure(err)) {
                             logger.warn({ accountId: hashId(account.accountId) }, '[Cron:TokenRefresh] Xbox auth failure, marking invalid');
                             account.tokenStatus = 'invalid';
+                            account.lastExpiredReminderAt = new Date();
                             userModified = true;
 
                             try {

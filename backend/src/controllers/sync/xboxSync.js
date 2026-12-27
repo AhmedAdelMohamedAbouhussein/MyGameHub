@@ -139,6 +139,7 @@ export async function xboxReturn(req, res) {
             expiresAt: xboxTokenExpiresAt,
             lastSync: new Date(),
             tokenStatus: 'active',
+            lastExpiredReminderAt: null,
             avatar: avatar,
             originalAvatarUrl: originalAvatarUrl
         };

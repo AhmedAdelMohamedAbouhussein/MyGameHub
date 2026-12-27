@@ -29,6 +29,10 @@ const linkedAccountSchema = new mongoose.Schema({
         type: String,
         enum: ['active', 'invalid'],
         default: 'active'
+    },
+    lastExpiredReminderAt: {
+        type: Date,
+        default: null
     }
 }, { _id: false });
 
